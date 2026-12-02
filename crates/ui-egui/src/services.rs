@@ -121,7 +121,7 @@ pub type Inbox = std::sync::Arc<std::sync::Mutex<Vec<(String, Vec<u8>)>>>;
 /// the file, and the save failed.
 pub type HostSaveFn = Box<dyn Fn(&str, &[u8], bool) -> Result<(), String>>;
 
-/// What an embedding host shows. Ares hides all four: it owns the window, files and help.
+/// What an embedding host shows. Ares hides all five: it owns the window, files, documents and help.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Chrome {
     /// The title bar: AutoSave, the Quick Access Toolbar, the account initials, the community
@@ -140,11 +140,17 @@ pub struct Chrome {
     /// `tools.search` without a query, Alt+Q, and the Search box in the title bar and in Full
     /// Screen).
     pub automate: bool,
+    /// Documents other than the shown one: New, Open, New from Template, Close, Recover, New
+    /// Window and Switch Windows (their commands, keys, Quick Access Toolbar buttons and ribbon
+    /// controls), and the mailings that make a new document (Finish & Merge without a `path`,
+    /// Print Documents, Labels, Envelopes not added to this document). Off, a host that owns the
+    /// documents (each in its own tab) is the only thing that opens, closes or switches them.
+    pub documents: bool,
 }
 
 impl Default for Chrome {
     fn default() -> Self {
-        Chrome { title_bar: true, backstage: true, about: true, automate: true }
+        Chrome { title_bar: true, backstage: true, about: true, automate: true, documents: true }
     }
 }
 
@@ -160,6 +166,20 @@ impl Chrome {
             "tools.macros" | "tools.recordMacro" => !self.automate,
             // With a query it's a lookup for scripts and agents; without one it opens Search.
             "tools.search" => !self.automate && params.get("query").is_none(),
+            "file.new"
+            | "file.open"
+            | "file.newFromTemplate"
+            | "file.close"
+            | "file.closeDocument"
+            | "file.recover"
+            | "view.newWindow"
+            | "view.switchWindows"
+            | "mailings.printDocuments"
+            | "mailings.labels" => !self.documents,
+            // With a `path` the merge is written to that file; without one it opens as a new document.
+            "mailings.finish" => !self.documents && params.get("path").is_none(),
+            // `add` puts the envelope in this document; otherwise it opens as a new one.
+            "mailings.envelopes" => !self.documents && params.get("add").and_then(serde_json::Value::as_bool) != Some(true),
             _ => false,
         }
     }

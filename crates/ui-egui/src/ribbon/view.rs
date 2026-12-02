@@ -94,7 +94,10 @@ pub(super) fn view(app: &mut WordApp, ui: &mut Ui) {
         );
     });
     group(ui, "Window", None, app, |ui, app| {
-        big(ui, app, "newWindow", "New\nWindow", "view.newWindow", json!({}), false);
+        // A host that owns the documents opens and switches them itself.
+        if app.chrome.documents {
+            big(ui, app, "newWindow", "New\nWindow", "view.newWindow", json!({}), false);
+        }
         big(ui, app, "arrangeAll", "Arrange\nAll", "view.arrangeAll", json!({}), false);
         big(ui, app, "split", "Split", "view.split", json!({}), false);
         // Across the app's windows (#322; `windows`).
@@ -114,12 +117,14 @@ pub(super) fn view(app: &mut WordApp, ui: &mut Ui) {
             let action = crate::widgets::ButtonAction::new("view.syncScroll", json!({}), w.sync_scroll);
             small(ui, app, "syncScroll", Some("Synchronous Scrolling"), "Synchronous Scrolling", action);
         });
-        menu_button(
-            ui,
-            app,
-            crate::widgets::MenuButtonOptions::new("switchWindows", Some("Switch\nWindows"), "Switch Windows", true, "view.switchWindows"),
-            crate::documents::switch_windows_menu,
-        );
+        if app.chrome.documents {
+            menu_button(
+                ui,
+                app,
+                crate::widgets::MenuButtonOptions::new("switchWindows", Some("Switch\nWindows"), "Switch Windows", true, "view.switchWindows"),
+                crate::documents::switch_windows_menu,
+            );
+        }
         // The Full Screen button carries its name for assistive technology (and for the
         // regression test that clicks it): big buttons are otherwise drawn unlabeled. Its
         // enabled state is the command's own, as every other ribbon control reports: the

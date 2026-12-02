@@ -25,8 +25,8 @@ pub(crate) fn dictionary_problem(lang: &str, unreadable: &Option<(std::path::Pat
     }
 }
 
-/// The Quick Access Toolbar's button for command `id`.
-pub(crate) fn qat_button_id(id: &str) -> egui::Id {
+/// The Quick Access Toolbar's button for command `id` (public for a host's tests).
+pub fn qat_button_id(id: &str) -> egui::Id {
     egui::Id::unique(("qat_button", id))
 }
 
@@ -63,10 +63,16 @@ pub(crate) fn qat_enabled(app: &WordApp, id: &str) -> bool {
     }
 }
 
+/// The Quick Access Toolbar's commands as drawn: the user's, less those the host hid
+/// ([`crate::Chrome::refuses`]), so its buttons, their keytip numbers and what a number runs agree.
+pub(crate) fn qat_ids(app: &WordApp) -> Vec<String> {
+    app.session.ribbon.qat().into_iter().filter(|id| !app.chrome.refuses(id, &json!({}))).map(str::to_string).collect()
+}
+
 /// The Quick Access Toolbar (#379): the user's commands (Save, Undo, Redo until customized), each
 /// with a right-click menu, then the menu button that customizes it (#376).
 fn quick_access(ui: &mut Ui, app: &mut WordApp) {
-    let ids: Vec<String> = app.session.ribbon.qat().into_iter().map(str::to_string).collect();
+    let ids = qat_ids(app);
     for (index, id) in ids.iter().enumerate() {
         let id = id.as_str();
         let tip = match id {
@@ -206,8 +212,8 @@ fn undo_list(ui: &mut Ui, app: &mut WordApp) {
     }
 }
 
-/// The Quick Access Toolbar's menu button (…), which opens [`qat_menu`].
-pub(crate) fn qat_menu_button_id() -> egui::Id {
+/// The Quick Access Toolbar's menu button (…), which opens [`qat_menu`] (public for a host's tests).
+pub fn qat_menu_button_id() -> egui::Id {
     egui::Id::unique("qat_menu_button")
 }
 
@@ -215,7 +221,8 @@ pub(crate) fn qat_menu_button_id() -> egui::Id {
 pub(crate) fn qat_menu(ui: &mut Ui, app: &mut WordApp) {
     ui.label(egui::RichText::new(tl!("Customize Quick Access Toolbar")).font(semibold(12.0)));
     ui.separator();
-    for id in QAT_MENU {
+    let chrome = app.chrome;
+    for id in QAT_MENU.into_iter().filter(|id| !chrome.refuses(id, &json!({}))) {
         let Some(label) = app.session.registry.get(id).map(|s| tl!(s.label).to_string()) else { continue };
         let on = app.session.ribbon.qat().contains(&id);
         let mark = egui::RichText::new("✓");

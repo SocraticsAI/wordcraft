@@ -12,7 +12,7 @@ fn app(chrome: Chrome) -> WordApp {
     app
 }
 
-const HIDDEN: Chrome = Chrome { title_bar: false, backstage: false, about: false, automate: false };
+const HIDDEN: Chrome = Chrome { title_bar: false, backstage: false, about: false, automate: false, documents: false };
 
 /// Every command a hidden switch covers, with the params that reach that surface.
 fn hidden_commands() -> Vec<(&'static str, Value)> {
@@ -34,6 +34,22 @@ fn hidden_commands() -> Vec<(&'static str, Value)> {
         ("ui.dialog", json!({"name": "commands"})),
         ("tools.search", json!({})),
         ("tools.recordMacro", json!({})),
+        // documents
+        ("file.new", json!({})),
+        ("file.new", json!({"template": "letter"})),
+        ("file.open", json!({})),
+        ("file.open", json!({"path": "other.docx", "data": ""})),
+        ("file.newFromTemplate", json!({"path": "t.dotx"})),
+        ("file.close", json!({})),
+        ("file.closeDocument", json!({})),
+        ("file.recover", json!({})),
+        ("view.newWindow", json!({})),
+        ("view.switchWindows", json!({})),
+        ("view.switchWindows", json!({"id": 1})),
+        ("mailings.finish", json!({})),
+        ("mailings.printDocuments", json!({})),
+        ("mailings.labels", json!({"text": "A"})),
+        ("mailings.envelopes", json!({"delivery": "A"})),
     ]
 }
 
@@ -78,7 +94,7 @@ fn no_start_screen_when_backstage_hidden() {
 
 #[test]
 fn defaults_keep_everything() {
-    assert_eq!(Chrome::default(), Chrome { title_bar: true, backstage: true, about: true, automate: true });
+    assert_eq!(Chrome::default(), Chrome { title_bar: true, backstage: true, about: true, automate: true, documents: true });
     let mut a = app(Chrome::default());
     a.execute("ui.tab", json!({"tab": "File"})).unwrap();
     assert!(a.ui.backstage);
@@ -179,4 +195,138 @@ fn help_commands_keytip_runs_commands_when_about_is_off() {
     assert_eq!(badges, 1, "only Commands is drawn");
     assert!(search_typing(&h), "the Commands badge still runs Commands");
     assert!(h.state().dialog.is_none(), "nothing else (About) opened");
+}
+
+// Documents: a host that keeps each document in its own tab is the only thing that opens, closes
+// or switches them.
+
+const NO_DOCUMENTS: Chrome = Chrome { documents: false, ..HIDDEN_NONE };
+const HIDDEN_NONE: Chrome = Chrome { title_bar: true, backstage: true, about: true, automate: true, documents: true };
+
+#[test]
+fn new_open_close_and_switch_run_by_default() {
+    let mut a = app(Chrome::default());
+    let first = a.session.document_id();
+    a.run("file.new", json!({})).unwrap();
+    assert_eq!(a.session.documents().len(), 2, "upstream New opens a second document");
+    a.run("view.switchWindows", json!({"id": first})).unwrap();
+    assert_eq!(a.session.document_id(), first, "upstream Switch Windows activates it");
+}
+
+#[test]
+fn no_document_is_added_closed_or_switched_when_documents_is_off() {
+    let mut a = app(NO_DOCUMENTS);
+    let first = a.session.document_id();
+    for (id, params) in hidden_commands().into_iter().skip_while(|(id, _)| *id != "file.new") {
+        let err = a.run(id, params.clone()).unwrap_err();
+        assert!(err.contains("not available here"), "run {id} {params}: {err}");
+        let err = a.execute(id, params.clone()).unwrap_err();
+        assert!(err.contains("not available here"), "execute {id} {params}: {err}");
+    }
+    assert_eq!(a.session.documents().len(), 1);
+    assert_eq!(a.session.document_id(), first);
+    assert!(a.dialog.is_none());
+    // What stays in this document still runs: an envelope added to it, a merge written to a file.
+    a.run("mailings.envelopes", json!({"delivery": "A. Person\n1 Road", "add": true})).unwrap();
+    if let Err(e) = a.run("mailings.finish", json!({"path": "merged.docx"})) {
+        assert!(!e.contains("not available here"), "a merge to a file isn't the switch's: {e}");
+    }
+    assert_eq!(a.session.documents().len(), 1);
+    // The other switches are untouched.
+    a.run("ui.tab", json!({"tab": "File"})).unwrap();
+    assert!(a.ui.backstage);
+}
+
+#[test]
+fn no_new_open_or_close_on_the_quick_access_toolbar_when_documents_is_off() {
+    use wordcraft_ui_egui::chrome::{qat_button_id, qat_menu_button_id};
+    let qat = |chrome: Chrome| {
+        let mut h = harness(chrome);
+        for id in ["file.new", "file.open", "file.close"] {
+            h.state_mut().run("tools.customizeRibbon", json!({"qatAdd": id})).unwrap();
+        }
+        h.run_steps(3);
+        h
+    };
+    let drawn = |h: &Harness<'_, WordApp>, id: &str| h.ctx.read_response(qat_button_id(id)).is_some();
+    let open_menu = |h: &mut Harness<'_, WordApp>| {
+        let at = h.ctx.read_response(qat_menu_button_id()).expect("the … button").rect.center();
+        h.event(egui::Event::PointerMoved(at));
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+        }
+        h.run_steps(2);
+    };
+    let offered = |h: &Harness<'_, WordApp>, label: &str| {
+        h.query_all_by_label_contains(label).any(|n| n.accesskit_node().role() == egui::accesskit::Role::Button)
+    };
+
+    let mut shown = qat(Chrome::default());
+    for id in ["file.save", "file.new", "file.open", "file.close"] {
+        assert!(drawn(&shown, id), "upstream toolbar draws {id}");
+    }
+    open_menu(&mut shown);
+    assert!(offered(&shown, "Print"), "the menu is open");
+    assert!(offered(&shown, "New"), "upstream menu offers New");
+    assert!(offered(&shown, "Open"), "upstream menu offers Open");
+
+    let mut h = qat(NO_DOCUMENTS);
+    assert!(drawn(&h, "file.save"), "Save stays");
+    for id in ["file.new", "file.open", "file.close"] {
+        assert!(!drawn(&h, id), "{id} isn't drawn");
+    }
+    open_menu(&mut h);
+    assert!(offered(&h, "Print"), "the menu is open");
+    assert!(!offered(&h, "New"), "the menu doesn't offer New");
+    assert!(!offered(&h, "Open"), "the menu doesn't offer Open");
+    // Its keytips number only the drawn buttons, so no number runs New, Open or Close.
+    h.key_press(egui::Key::Escape);
+    h.run_steps(2);
+    let first = h.state().session.document_id();
+    for digit in [egui::Key::Num4, egui::Key::Num5, egui::Key::Num6] {
+        h.key_press(egui::Key::F10);
+        h.run_steps(2);
+        h.key_press(digit);
+        h.run_steps(2);
+    }
+    assert_eq!(h.state().session.documents().len(), 1);
+    assert_eq!(h.state().session.document_id(), first);
+    for id in ["file.new", "file.open", "file.close"] {
+        assert!(h.state_mut().run(id, json!({})).unwrap_err().contains("not available here"), "{id} is refused");
+    }
+}
+
+/// The View tab, wide enough that its Window group is drawn in full rather than folded into one
+/// button.
+fn view_tab(chrome: Chrome) -> Harness<'static, WordApp> {
+    let mut h = Harness::builder().with_size(egui::vec2(2600.0, 900.0)).build_ui_state(
+        |ui, app: &mut WordApp| {
+            let ctx = ui.ctx().clone();
+            app.logic(&ctx);
+            app.ui(ui);
+        },
+        app(chrome),
+    );
+    h.run_steps(4);
+    h.state_mut().run("ui.tab", json!({"tab": "View"})).unwrap();
+    h.run_steps(4);
+    h
+}
+
+#[test]
+fn no_switch_windows_when_documents_is_off() {
+    let shown = view_tab(Chrome::default());
+    assert!(shown.query_by_label_contains("Switch Windows").is_some(), "upstream View has Switch Windows");
+    let h = view_tab(NO_DOCUMENTS);
+    assert!(h.query_by_label_contains("Switch Windows").is_none(), "no Switch Windows");
+    assert!(h.query_by_label_contains("Full Screen").is_some(), "the rest of the Window group stays");
+}
+
+#[test]
+fn no_share_when_backstage_is_off() {
+    let share = |h: &Harness<'_, WordApp>| h.query_all_by_label("Share").any(|n| n.accesskit_node().role() == egui::accesskit::Role::Button);
+    assert!(share(&harness(Chrome::default())), "upstream tab strip has Share");
+    let h = harness(Chrome { backstage: false, ..Chrome::default() });
+    assert!(!share(&h), "Share opens File › Export: no Backstage, no Share");
+    assert!(h.query_by_label("Comments").is_some(), "Comments stays");
 }

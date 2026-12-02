@@ -166,6 +166,8 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
                     // Share, Editing mode and Comments keep their room; the tabs get what is left of it
                     // (#897, #2026), and the buttons give up their labels before a tab is drawn over them.
                     let share = tl!("Share");
+                    // Share opens File › Export: a host without the Backstage has no Share.
+                    let share_shown = app.chrome.backstage;
                     let editing_label = if app.session.doc.settings.track_changes { tl!("Reviewing") } else { tl!("Editing") };
                     let comments = tl!("Comments");
                     let share_w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(share.to_string(), medium(12.0), t.text).size().x);
@@ -177,7 +179,8 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
                         let editing = crate::widgets::icon_text_button_width(ui, editing_label, regular(12.0), true, labels);
                         let comment = crate::widgets::icon_text_button_width(ui, comments, regular(12.0), false, labels);
                         // The gaps (6 + 4 + 8) and the strip's margin.
-                        spaced(share_button) + spaced(editing) + spaced(comment) + 18.0 + 12.0
+                        let share_button = if share_shown { spaced(share_button) } else { 0.0 };
+                        share_button + spaced(editing) + spaced(comment) + 18.0 + 12.0
                     };
                     let button_levels = [button_widths(0), button_widths(1), button_widths(2)];
                     let labels: Vec<&str> = tabs.iter().map(|(tab, custom)| if *custom { tab.as_str() } else { tl!(tab) }).collect();
@@ -198,33 +201,35 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
                         // tabs took clicks that did nothing, so the empty window had no way back to
                         // the Start screen (#3045).
                         ui.add_enabled_ui(app.has_document(), |ui| {
-                            let (share_size, share_text) =
-                                if plan.buttons < 2 { (((share_w + 36.0).max(74.0), 24.0), true) } else { ((30.0, 24.0), false) };
-                            let (r, resp) = ui.allocate_exact_size(vec2(share_size.0, share_size.1), Sense::click());
-                            ui.painter().rect_filled(r, 4.0, if resp.hovered() { t.accent_text } else { t.accent });
-                            let rtl = crate::rtl::on();
-                            let icon_x = if share_text { crate::rtl::lead_x(rtl, r, 14.0) } else { r.center().x };
-                            icons::paint(
-                                ui.painter(),
-                                Rect::from_center_size(pos2(icon_x, r.center().y), vec2(14.0, 14.0)),
-                                "share",
-                                t.on_accent,
-                                t.on_accent,
-                            );
-                            if share_text {
-                                ui.painter().text(
-                                    pos2(crate::rtl::lead_x(rtl, r, 26.0), r.center().y),
-                                    crate::rtl::lead_center(rtl),
-                                    share,
-                                    medium(12.0),
+                            if share_shown {
+                                let (share_size, share_text) =
+                                    if plan.buttons < 2 { (((share_w + 36.0).max(74.0), 24.0), true) } else { ((30.0, 24.0), false) };
+                                let (r, resp) = ui.allocate_exact_size(vec2(share_size.0, share_size.1), Sense::click());
+                                ui.painter().rect_filled(r, 4.0, if resp.hovered() { t.accent_text } else { t.accent });
+                                let rtl = crate::rtl::on();
+                                let icon_x = if share_text { crate::rtl::lead_x(rtl, r, 14.0) } else { r.center().x };
+                                icons::paint(
+                                    ui.painter(),
+                                    Rect::from_center_size(pos2(icon_x, r.center().y), vec2(14.0, 14.0)),
+                                    "share",
+                                    t.on_accent,
                                     t.on_accent,
                                 );
+                                if share_text {
+                                    ui.painter().text(
+                                        pos2(crate::rtl::lead_x(rtl, r, 26.0), r.center().y),
+                                        crate::rtl::lead_center(rtl),
+                                        share,
+                                        medium(12.0),
+                                        t.on_accent,
+                                    );
+                                }
+                                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, share));
+                                if resp.on_hover_text(tl!("Export a copy to share (PDF, Word document)")).clicked() {
+                                    let _ = app.run("ui.backstage", json!({"value": true, "page": "export"}));
+                                }
+                                ui.add_space(6.0);
                             }
-                            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, share));
-                            if resp.on_hover_text(tl!("Export a copy to share (PDF, Word document)")).clicked() {
-                                let _ = app.run("ui.backstage", json!({"value": true, "page": "export"}));
-                            }
-                            ui.add_space(6.0);
                             let track = app.session.doc.settings.track_changes;
                             let mode = if plan.buttons == 0 {
                                 crate::widgets::icon_text_menu_button(ui, "pencil", editing_label, regular(12.0))
