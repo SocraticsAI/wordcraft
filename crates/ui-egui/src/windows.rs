@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
 //! One native window per open document. Each window is an egui viewport, driven by
 //! [`craft_window::Viewports`]: one window draws in the root viewport, every other one in an
 //! immediate viewport of its own, and each draws the whole interface (title bar, ribbon, page,
@@ -41,7 +42,7 @@ pub(crate) mod arrange;
 
 /// The window title for a document called `name`.
 pub(crate) fn title(name: &str, dirty: bool) -> String {
-    format!("{name}{} - WordCraft", if dirty { " •" } else { "" })
+    format!("{name}{} - {}", if dirty { " •" } else { "" }, wordcraft_doc::brand::name())
 }
 
 /// An open window.
@@ -610,7 +611,7 @@ impl WordApp {
     /// The drawn window's title: its document's name as View › Window › Switch Windows gives it.
     pub(crate) fn window_title(&self) -> String {
         if !self.has_document() {
-            return "WordCraft".to_string();
+            return wordcraft_doc::brand::name().to_string();
         }
         let mut name = self.windows.menu_title(self.windows.shown).map(str::to_string).unwrap_or_else(|| self.title_stem());
         // X11 converts window titles to C strings, which cannot contain NUL (#3634).
@@ -676,7 +677,7 @@ impl WordApp {
             &mut list,
             |_, key| match titles.get(key).filter(|t| !t.is_empty()) {
                 Some(t) => base.clone().with_title(t.clone()),
-                None => base.clone().with_title("WordCraft"),
+                None => base.clone().with_title(wordcraft_doc::brand::name()),
             },
             |ui, _, key| self.draw_window(ui, *key),
         );

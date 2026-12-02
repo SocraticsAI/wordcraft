@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
 //! Title bar (Quick Access Toolbar, title, search, account) and status bar.
 
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
@@ -15,9 +16,9 @@ pub(crate) fn dictionary_problem(lang: &str, unreadable: &Option<(std::path::Pat
             &[("language", lang), ("file", &crate::i18n::isolate_path(&file.to_string_lossy())), ("reason", reason)],
         )),
         (None, Some(name)) => Some(crate::i18n::fmt(
-            tl!(
+            &wordcraft_doc::brand::apply(tl!(
                 "No spelling dictionary for {language} is installed, so it isn't checked. WordCraft looks for the Hunspell dictionary {name} in the WORDCRAFT_DICTIONARIES folder and in the usual system locations."
-            ),
+            )),
             &[("language", lang), ("name", name)],
         )),
         (None, None) => None,
@@ -433,7 +434,7 @@ pub fn title_bar(app: &mut WordApp, ui: &mut Ui) {
             // Centred title.
             let title = if !app.has_document() {
                 // No document open (#1129): the app's name alone.
-                "WordCraft".to_string()
+                wordcraft_doc::brand::name().to_string()
             } else {
                 format!(
                     "{} — {}",

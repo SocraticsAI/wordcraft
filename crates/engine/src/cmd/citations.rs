@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: message carries the product name. See MODIFICATIONS.md.
 //! References: citations and bibliography (APA, MLA, Chicago, IEEE, Harvard, ISO 690, Turabian,
 //! GB/T 7714, GOST, SIST02), source manager, index, table of figures, cross-references, table
 //! of authorities, footnote options.
@@ -88,7 +89,7 @@ pub fn specs() -> Vec<CommandSpec> {
             r#"{"kind"?: "footnote|endnote", "pos"?: "pageBottom|beneathText" (footnotes) | "sectEnd|docEnd" (endnotes), "numFmt"?: "decimal|lowerRoman|upperRoman|lowerLetter|upperLetter|…", "numStart"?: 1-32767, "numRestart"?: "continuous|eachSect|eachPage" (each page: footnotes only), "scope"?: "document|section", "footnoteFormat"?: …, "endnoteFormat"?: …} — no settings: the options in effect at the caret"#,
         ),
         CommandSpec::new("references.researcher", "Researcher", "References › Research", |s, _| {
-            s.status = "Researcher needs an online service; WordCraft keeps your documents offline.".into();
+            s.status = format!("Researcher needs an online service; {} keeps your documents offline.", wordcraft_doc::brand::name());
             Ok(json!({"available": false}))
         })
         .pure(),

@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: product name module. See MODIFICATIONS.md.
 //! WordCraft document model.
 //!
 //! A [`Document`] holds the main story (`body`) and secondary stories (`parts`: headers,
@@ -11,6 +12,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 pub mod bidi;
+pub mod brand;
 mod byte_store;
 pub mod cfb_guard;
 pub mod chart;

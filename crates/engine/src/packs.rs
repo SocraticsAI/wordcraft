@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: message carries the product name. See MODIFICATIONS.md.
 //! Language packs (CP4.3): spelling dictionaries and hyphenation patterns for languages beyond
 //! the embedded English, one pack per locale, downloaded and verified by the font store
 //! (craft-libs `craft-font-store`, item kind `language-pack`) and read by `craft-proof` from the
@@ -266,7 +267,7 @@ fn no_store() -> String {
 }
 
 fn network_off() -> String {
-    "downloading is turned off: turn it on in WordCraft (File › Options › Language, or an Install button there)".into()
+    format!("downloading is turned off: turn it on in {} (File › Options › Language, or an Install button there)", wordcraft_doc::brand::name())
 }
 
 /// The pack for `locale` in the index.

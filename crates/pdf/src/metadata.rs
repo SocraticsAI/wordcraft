@@ -1,9 +1,10 @@
+// Modified by Socratics, 2026: PDF creator and producer carry the product name. See MODIFICATIONS.md.
 use super::options::PdfOptions;
 use super::{DateTime, Document, Metadata};
 
 pub(crate) fn metadata(doc: &Document, opts: &PdfOptions) -> Metadata {
     let c = &doc.core;
-    let mut m = Metadata { creator: "WordCraft".into(), producer: "WordCraft".into(), ..Default::default() };
+    let mut m = Metadata { creator: wordcraft_doc::brand::name().into(), producer: wordcraft_doc::brand::name().into(), ..Default::default() };
     let title = opts.title.clone().unwrap_or_else(|| c.title.clone());
     if !title.trim().is_empty() {
         m.title = Some(title);

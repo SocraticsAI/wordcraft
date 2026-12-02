@@ -1,3 +1,4 @@
+# Modified by Socratics, 2026: zip dev-dependency for the product-name test. See MODIFICATIONS.md.
 [package]
 name = "wordcraft-engine"
 version.workspace = true
@@ -66,4 +67,6 @@ wordcraft-doc = { workspace = true, features = ["test-support"] }
 wordcraft-formats = { workspace = true, features = ["test-support"] }
 encoding_rs = { workspace = true }
 craft-zip = { workspace = true }
+# Reads docProps/app.xml back in tests/host_brand.rs; the version Cargo.lock already has.
+zip = { version = "9.1.0", default-features = false, features = ["deflate-flate2"] }
 cfb = { workspace = true }

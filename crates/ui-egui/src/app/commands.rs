@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
 use super::{
     DefaultApp, MAX_RECENT, SaveChoice, SaveInFlight, Value, WordApp, applied_font, async_saves, chrome, colors, crop, dialogs, dialogs_table_style,
     file_dialogs, i18n, json, keeps_everything, keytips, now_ms, options, panes, paste_picture, printing, push_recent_font, system_clipboard,
@@ -827,8 +828,7 @@ impl WordApp {
             // MCP get an error.
             "ui.makeDefaultApp" => {
                 return Some(Err(
-                    "making WordCraft the default app needs a click in File › Options › General; scripts and agents can't change system defaults"
-                        .into(),
+                    format!("making {} the default app needs a click in File › Options › General; scripts and agents can't change system defaults", wordcraft_doc::brand::name()),
                 ));
             }
             "ui.discord" => {
@@ -939,20 +939,20 @@ impl WordApp {
     /// command, so nothing programmatic (control channel, MCP, macros) can change system defaults.
     pub(crate) fn make_default_app(&mut self) -> Result<Value, String> {
         let Some(hook) = self.services.make_default_app.as_ref() else {
-            return Err("WordCraft can't change the default apps here; use your system's settings".into());
+            return Err(format!("{} can't change the default apps here; use your system's settings", wordcraft_doc::brand::name()));
         };
         match hook() {
             Ok(DefaultApp::SettingsOpened) => {
-                self.status(tl!("In Default apps, choose WordCraft for the document types you want it to open."));
+                self.status(wordcraft_doc::brand::apply(tl!("In Default apps, choose WordCraft for the document types you want it to open.")));
                 Ok(json!({"settingsOpened": true}))
             }
             Ok(DefaultApp::MadeDefault) => {
-                self.status(tl!("WordCraft is now the default app for Word documents."));
+                self.status(wordcraft_doc::brand::apply(tl!("WordCraft is now the default app for Word documents.")));
                 Ok(json!({"default": true}))
             }
             Err(e) => {
                 log::warn!("make default app: {e}");
-                let msg = i18n::fmt(tl!("Couldn't make WordCraft the default: {error}"), &[("error", &e)]);
+                let msg = i18n::fmt(&wordcraft_doc::brand::apply(tl!("Couldn't make WordCraft the default: {error}")), &[("error", &e)]);
                 self.status(msg.clone());
                 Err(msg)
             }

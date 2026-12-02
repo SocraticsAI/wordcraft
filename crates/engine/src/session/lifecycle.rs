@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: default author carries the product name. See MODIFICATIONS.md.
 use super::doc_state::MAX_UI_REQUESTS;
 use super::prefs::Prefs;
 use super::view::ViewState;
@@ -106,7 +107,7 @@ impl Session {
             goal_x,
             page_hint,
             registry,
-            author: "WordCraft User".into(),
+            author: format!("{} User", wordcraft_doc::brand::name()),
             initials: String::new(),
             painter: None,
             copied_format: None,

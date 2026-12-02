@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
 //! "Get the missing fonts": a document opened from a file that asks for fonts their publisher
 //! gives away (Microsoft's Aptos, the default in recent Word documents) is told about once, in a
 //! box that names each font, the font drawn in its place, the publisher's download page and how
@@ -264,7 +265,7 @@ pub(crate) fn body(app: &mut WordApp, ui: &mut egui::Ui, fonts: &[Row], dont_sho
         let terms = tl!("Fonts come with licence terms. Read the publisher's terms on the download page: following them is up to you.");
         ui.label(egui::RichText::new(terms).small().color(t.text_dim));
         ui.add_space(12.0);
-        ui.label(egui::RichText::new(tl!("Then add it to WordCraft")).font(semibold(14.0)));
+        ui.label(egui::RichText::new(wordcraft_doc::brand::apply(tl!("Then add it to WordCraft"))).font(semibold(14.0)));
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             step_badge(ui, 1, &t);
@@ -276,7 +277,7 @@ pub(crate) fn body(app: &mut WordApp, ui: &mut egui::Ui, fonts: &[Row], dont_sho
             ui.label(tl!("Pick the font files:"));
             add = ui.button(tl!("Add Font…")).clicked();
         });
-        let system = system_install_steps();
+        let system = wordcraft_doc::brand::apply(system_install_steps());
         if !system.is_empty() {
             ui.add_space(6.0);
             ui.label(egui::RichText::new(system).small().color(t.text_dim));

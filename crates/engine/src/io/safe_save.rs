@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
 //! Sibling temporary files owned by one save. The destination changes only after preparation
 //! succeeds; concurrent saves have separate files and the last successful replacement wins.
 //!
@@ -118,10 +119,10 @@ fn create_directly(path: &Path, refused: io::Error, prepare: impl FnOnce(&mut Fi
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
             return Err(guided(
                 refused,
-                "This folder doesn't let WordCraft create the temporary file a safe save needs, so the existing file was left unchanged.",
+                &format!("This folder doesn't let {} create the temporary file a safe save needs, so the existing file was left unchanged.", wordcraft_doc::brand::name()),
             ));
         }
-        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return Err(guided(e, "WordCraft can't create files in this folder.")),
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return Err(guided(e, &format!("{} can't create files in this folder.", wordcraft_doc::brand::name()))),
         Err(e) => return Err(e),
     };
     let Err(failed) = prepare(&mut file) else {
@@ -149,9 +150,9 @@ impl std::error::Error for Guided {}
 /// `e`, then `why`, then how to save anyway: Save As to another folder, or access to this one.
 fn guided(e: io::Error, why: &str) -> io::Error {
     let access = if cfg!(target_os = "macos") {
-        "allow WordCraft to use this folder in System Settings › Privacy & Security › Files and Folders"
+        format!("allow {} to use this folder in System Settings › Privacy & Security › Files and Folders", wordcraft_doc::brand::name())
     } else {
-        "get write access to this folder"
+        "get write access to this folder".to_owned()
     };
     io::Error::new(e.kind(), Guided(format!("{e}. {why} Use Save As to save the document in another folder, or {access}, then save again.")))
 }
@@ -164,7 +165,8 @@ fn explain(e: io::Error) -> io::Error {
         return io::Error::new(
             e.kind(),
             format!(
-                "{e}. macOS may be blocking WordCraft from this folder: allow it in System Settings › Privacy & Security › Files and Folders, or save somewhere else"
+                "{e}. macOS may be blocking {} from this folder: allow it in System Settings › Privacy & Security › Files and Folders, or save somewhere else",
+                wordcraft_doc::brand::name()
             ),
         );
     }

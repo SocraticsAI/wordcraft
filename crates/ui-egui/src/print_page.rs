@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
 //! File › Print (#641): the print settings and a preview of the pages.
 //!
 //! Page range and parity shape the PDF. Native printer settings and copy collation go to
@@ -569,7 +570,7 @@ pub fn export_formats(app: &mut WordApp, ui: &mut Ui) {
     #[cfg(all(unix, not(target_os = "macos"), not(target_arch = "wasm32")))]
     {
         ui.add_space(8.0);
-        if ui.add(egui::Button::new(egui::RichText::new(tl!("Browse in WordCraft…")).font(medium(13.5))).min_size(vec2(320.0, 34.0))).clicked() {
+        if ui.add(egui::Button::new(egui::RichText::new(wordcraft_doc::brand::apply(tl!("Browse in WordCraft…"))).font(medium(13.5))).min_size(vec2(320.0, 34.0))).clicked() {
             let _ = app.run("ui.fileBrowser", json!({"purpose": "export"}));
         }
     }

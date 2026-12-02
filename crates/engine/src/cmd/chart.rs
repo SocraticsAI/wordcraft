@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: message carries the product name. See MODIFICATIONS.md.
 //! Insert › Chart and the Chart Design tab: insert a chart, change its type, data, title, legend
 //! and data labels.
 //!
@@ -148,7 +149,10 @@ fn has_chart(s: &Session) -> Option<&'static str> {
     match selected(s) {
         Some((_, InlineObject::Graphic { graphic, .. })) if graphic.chart.is_some() => None,
         Some((_, InlineObject::Graphic { graphic, .. })) if graphic.kind == GraphicKind::Chart => {
-            Some("this chart was made in another program: WordCraft shows it but can't edit it")
+            {
+            static REASON: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+            Some(REASON.get_or_init(|| format!("this chart was made in another program: {} shows it but can't edit it", wordcraft_doc::brand::name())).as_str())
+        }
         }
         _ => Some("select a chart first"),
     }

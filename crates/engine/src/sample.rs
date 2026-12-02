@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: sample creator carries the product name. See MODIFICATIONS.md.
 //! Built-in sample documents and templates (original text, generated in code).
 
 use std::sync::Arc;
@@ -31,7 +32,7 @@ fn italic() -> CharProps {
 pub fn sample_document() -> Document {
     let mut d = Document::new();
     d.core.title = "The Open Studio Handbook".into();
-    d.core.creator = "WordCraft".into();
+    d.core.creator = wordcraft_doc::brand::name().into();
     let mut b: Vec<Block> = Vec::new();
     b.push(Block::Para(styled("The Open Studio Handbook", "Title")));
     b.push(Block::Para(styled("How a small community of makers shares space, tools and time", "Subtitle")));

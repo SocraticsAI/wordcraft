@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
 //! View tab and status bar: views, zoom, show/hide, panes.
 
 use serde::{Deserialize, Serialize};
@@ -237,7 +238,12 @@ fn windows_available(s: &Session) -> Option<&'static str> {
 }
 
 fn has_other_window(s: &Session) -> Option<&'static str> {
-    windows_available(s).or(if s.windows.others.is_empty() { Some("no other WordCraft window is open") } else { None })
+    static REASON: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    windows_available(s).or(if s.windows.others.is_empty() {
+        Some(REASON.get_or_init(|| format!("no other {} window is open", wordcraft_doc::brand::name())).as_str())
+    } else {
+        None
+    })
 }
 
 /// The window a command means: `window`, or the only other one.
@@ -248,7 +254,7 @@ fn pick_window(s: &Session, v: &Value) -> Result<u64, CmdError> {
         Some(id) => Err(CmdError::Params(format!("no open window {id}"))),
         None => match others.as_slice() {
             [only] => Ok(only.id),
-            [] => Err(CmdError::Disabled("no other WordCraft window is open".into())),
+            [] => Err(CmdError::Disabled(format!("no other {} window is open", wordcraft_doc::brand::name()))),
             several => {
                 let list: Vec<String> = several.iter().map(|w| format!("{} ({})", w.id, w.title)).collect();
                 Err(CmdError::Params(format!("pass `window`: one of {}", list.join(", "))))

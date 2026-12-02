@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: log line carries the product name. See MODIFICATIONS.md.
 //! Host modes: a page that runs WordCraft (as an `<iframe>`, or in its own document) opens
 //! documents in it and stores what it saves instead of the browser downloading. The messages and
 //! the two transports are `craft-web-host`'s (storytold/craft-libs), the same contract as the
@@ -115,7 +116,7 @@ impl Bridge {
 fn deliver_open(inbox: &Inbox, ctx: &egui::Context, name: &str, data: &FileData) {
     let name = if name == "document" { DEFAULT_NAME } else { name }.to_string();
     let FileData::Bytes(array) = data else {
-        log::warn!("host file {name} came as a File; WordCraft reads bytes only; not opened");
+        log::warn!("host file {name} came as a File; {} reads bytes only; not opened", wordcraft_doc::brand::name());
         return;
     };
     if data.size() > MAX_OPEN_BYTES as f64 {
