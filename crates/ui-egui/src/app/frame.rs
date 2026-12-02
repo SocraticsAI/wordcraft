@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 #[cfg(not(target_arch = "wasm32"))]
 use super::file_browser;
 use super::{
@@ -79,11 +80,18 @@ impl WordApp {
     pub(super) fn paint_window(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, t: theme::Tokens) {
         let window = self.windows.shown();
         let moved = |app: &WordApp| app.windows.shown() != window;
+        // A host without the Backstage: whatever asked for it (Print, Options, Recover) shows
+        // the document instead.
+        if !self.chrome.backstage {
+            self.ui.backstage = false;
+        }
         if self.ui.backstage {
             backstage::show(self, ui);
         } else if !self.has_document() {
             // No document open (#1129): the ribbon greyed out but for Help, and no page.
-            chrome::title_bar(self, ui);
+            if self.chrome.title_bar {
+                chrome::title_bar(self, ui);
+            }
             ribbon::show(self, ui);
             chrome::status_bar(self, ui);
             egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |_| {});
@@ -94,7 +102,9 @@ impl WordApp {
             if screen != chrome::Screen::Normal {
                 chrome::screen_bar(self, ui, screen);
             } else {
-                chrome::title_bar(self, ui);
+                if self.chrome.title_bar {
+                    chrome::title_bar(self, ui);
+                }
                 if moved(self) {
                     return;
                 }

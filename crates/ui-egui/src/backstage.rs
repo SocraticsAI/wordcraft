@@ -1,4 +1,4 @@
-// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: messages carry the product name; host chrome switches. See MODIFICATIONS.md.
 //! File tab (Backstage): Home/New, Open, Info, Save As, Print, Export, Close, Options, About.
 
 use egui::{Rect, Sense, Stroke, Ui, pos2, vec2};
@@ -60,6 +60,10 @@ fn back_chevron_c(band_min_x: f32, center_y: f32, fullscreen: bool, content_left
 /// community button off — the title bar pill honors the same setting, so the menu hides the
 /// link with it.
 fn bottom_links(app: &WordApp) -> Vec<(&'static str, &'static str)> {
+    // A host that hid About hides both links ([`crate::Chrome::about`]).
+    if !app.chrome.about {
+        return Vec::new();
+    }
     let mut links = vec![("About", "about")];
     if app.ui.show_discord {
         links.push(("Discord community", "discord"));

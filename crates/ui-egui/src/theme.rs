@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: an embedding host can replace the palettes. See MODIFICATIONS.md.
 //! Design tokens (light and dark), UI fonts and the egui style.
 
 use std::sync::Arc;
@@ -340,8 +341,37 @@ pub struct Tokens {
     pub on_close: Color32,
 }
 
+/// The light and dark palettes an embedding host installed ([`set_host_tokens`]), in place of
+/// WordCraft's own for the rest of the process.
+static HOST_TOKENS: std::sync::RwLock<Option<(Tokens, Tokens)>> = std::sync::RwLock::new(None);
+
+/// Replaces the light and dark palettes for the rest of the process with an embedding host's
+/// own colours, and restyles `ctx` with them at once, keeping its light/dark/system choice.
+/// [`Tokens::light`], [`Tokens::dark`] and [`Tokens::get`] return them from then on.
+pub fn set_host_tokens(ctx: &egui::Context, light: Tokens, dark: Tokens) {
+    if let Ok(mut t) = HOST_TOKENS.write() {
+        *t = Some((light, dark));
+    }
+    let appearance = match ctx.options(|o| o.theme_preference) {
+        egui::ThemePreference::Light => Appearance::Light,
+        egui::ThemePreference::Dark => Appearance::Dark,
+        egui::ThemePreference::System => Appearance::System,
+    };
+    apply(ctx, appearance);
+}
+
 impl Tokens {
+    /// The light palette: the host's when one is installed ([`set_host_tokens`]), else WordCraft's.
     pub fn light() -> Self {
+        HOST_TOKENS.read().ok().and_then(|t| t.map(|t| t.0)).unwrap_or_else(Tokens::upstream_light)
+    }
+
+    /// The dark palette: the host's when one is installed ([`set_host_tokens`]), else WordCraft's.
+    pub fn dark() -> Self {
+        HOST_TOKENS.read().ok().and_then(|t| t.map(|t| t.1)).unwrap_or_else(Tokens::upstream_dark)
+    }
+
+    fn upstream_light() -> Self {
         Tokens {
             dark: false,
             title_bar: Color32::from_rgb(0xF0, 0xF0, 0xF0),
@@ -406,7 +436,7 @@ impl Tokens {
             on_close: Color32::WHITE,
         }
     }
-    pub fn dark() -> Self {
+    fn upstream_dark() -> Self {
         Tokens {
             dark: true,
             title_bar: Color32::from_rgb(0x1F, 0x1F, 0x1F),

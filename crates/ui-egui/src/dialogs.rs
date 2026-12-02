@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 //! Dialogs: Font, Paragraph, Find & Replace, Go To, Insert Table, Page Setup, Link, Bookmark,
 //! Word Count, Zoom, Watermark, New/Modify Style, Manage Styles, New/Modify Table Style, Table
 //! Properties, Enclose Characters, Command search, Icons, Paste Special, About, Save Changes, the password to open a
@@ -607,6 +608,10 @@ impl Dialog {
     }
 
     pub fn open(name: &str, app: &mut WordApp) -> Option<Dialog> {
+        // About and the automation dialogs stay shut when the host hid them ([`crate::Chrome`]).
+        if app.chrome.hides_dialog(name) {
+            return None;
+        }
         // Search opens in the title bar's box when the window shows it (#5398).
         if name == "commands" && crate::chrome::open_title_search(app) {
             return None;

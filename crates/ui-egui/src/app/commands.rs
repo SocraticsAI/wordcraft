@@ -1,4 +1,4 @@
-// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: messages carry the product name; host chrome switches refuse their commands. See MODIFICATIONS.md.
 use super::{
     DefaultApp, MAX_RECENT, SaveChoice, SaveInFlight, Value, WordApp, applied_font, async_saves, chrome, colors, crop, dialogs, dialogs_table_style,
     file_dialogs, i18n, json, keeps_everything, keytips, now_ms, options, panes, paste_picture, printing, push_recent_font, system_clipboard,
@@ -29,6 +29,9 @@ impl WordApp {
     /// Close, Envelopes, Labels and Finish & Merge on a document with unsaved changes first ask
     /// Save / Don't Save / Cancel, and the command runs once that is answered (`ui.saveChanges`).
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
+        if let Some(e) = self.chrome_refusal(id, &params) {
+            return Err(e);
+        }
         // While Markdown Source is open, Undo and Redo work on its typing, as Ctrl+Z does there.
         if matches!(id, "edit.undo" | "edit.redo") && self.session.md_source.is_some() {
             return crate::md_source::undo(self, id == "edit.redo");
@@ -110,9 +113,17 @@ impl WordApp {
         r
     }
 
+    /// The error for a command that reaches a surface the host hid ([`crate::Chrome`]).
+    fn chrome_refusal(&self, id: &str, params: &Value) -> Option<String> {
+        self.chrome.refuses(id, params).then(|| format!("`{id}` is not available here"))
+    }
+
     /// Run a command for a script or an agent (control channel, MCP bridge): never asks first.
     /// UI-level commands (`ui.*`) are handled here, the rest by the engine.
     pub fn execute(&mut self, id: &str, params: Value) -> Result<Value, String> {
+        if let Some(e) = self.chrome_refusal(id, &params) {
+            return Err(e);
+        }
         self.clear_command_targets(id);
         if let Some(error) = self.document_required_error(id) {
             return Err(error);

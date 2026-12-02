@@ -1,4 +1,4 @@
-// Modified by Socratics, 2026: messages carry the product name. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: messages carry the product name; host chrome switches. See MODIFICATIONS.md.
 use super::common::stack;
 use super::{Ui, WordApp, big, big_toggle, group, json, menu_button, small, vec2};
 
@@ -128,9 +128,11 @@ pub(super) fn view(app: &mut WordApp, ui: &mut Ui) {
         let resp = big_toggle(ui, app, "fullScreen", "Full\nScreen", "view.fullScreen", v.full_screen);
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, on, v.full_screen, "Full Screen"));
     });
-    group(ui, "Macros", None, app, |ui, app| {
-        big(ui, app, "macros", "Macros", "tools.macros", json!({}), false);
-    });
+    if app.chrome.automate {
+        group(ui, "Macros", None, app, |ui, app| {
+            big(ui, app, "macros", "Macros", "tools.macros", json!({}), false);
+        });
+    }
     group(ui, "Templates", None, app, |ui, app| {
         big(ui, app, "documentTemplate", "Templates", "tools.templates", json!({}), false);
     });

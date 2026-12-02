@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 //! What one window shows and is doing, apart from the rest of the app. [`WordApp`] holds the
 //! state of the window being drawn in its own fields, so drawing code reads `app.canvas`,
 //! `app.dialog`, `app.ui.tab` whatever window it is; every other window keeps its state in a
@@ -167,6 +168,8 @@ impl WordApp {
             // App-wide.
             session: _,
             services: _,
+            // The host's switches cover every window.
+            chrome: _,
             printing: _,
             print_feedback_seen: _,
             print_gen: _,

@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: a pure shortcut query for an embedding host. See MODIFICATIONS.md.
 //! Keyboard: typing, editing keys and command shortcuts (the user's custom keys from Customize
 //! Keyboard first, then the registry's `shortcut` fields).
 
@@ -17,7 +18,7 @@ pub use canvas::canvas_events;
 pub(crate) use ime::observe_ime;
 #[cfg(test)]
 use ime::{ImeProof, MAX_IME_COMMIT_BYTES, MAX_IME_PREEDIT_BYTES, classify_ime_proof};
-pub use shortcuts::{combo, global_shortcuts, key_name};
+pub use shortcuts::{combo, global_shortcuts, is_shortcut, key_name};
 #[cfg(test)]
 use shortcuts::{
     dispatch, is_context_menu_key, is_global_shortcut, is_paste_release, is_paste_special_release, is_shift_delete, paste_release_modifiers,

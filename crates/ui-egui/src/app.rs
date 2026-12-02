@@ -1,7 +1,8 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 use super::clock::now_ms;
 #[cfg(not(target_arch = "wasm32"))]
 use super::file_browser;
-use super::services::Services;
+use super::services::{Chrome, Services};
 use super::state::{AutoSaveBlock, DefaultApp, PromptSave, SaveChoice, keeps_everything};
 use super::{
     AwaitingSave, ControlRequest, DEFAULT_TAB, MAX_DICTIONARY, MAX_RECENT, QUIT, SaveInFlight, Session, UiState, Value, WordApp, applied_font,
@@ -103,6 +104,7 @@ impl WordApp {
                 ..UiState::default()
             },
             services,
+            chrome: Chrome::default(),
             clipboard_published: false,
             printing: Default::default(),
             print_feedback_seen: None,
@@ -215,6 +217,10 @@ impl WordApp {
     /// does, so tests, `ui_shot` and windows opened for a document start in the editor. Returns
     /// whether the Start screen shows.
     pub fn start_screen(&mut self) -> bool {
+        // A host without the Backstage has no Start screen: the blank document shows.
+        if !self.chrome.backstage {
+            return false;
+        }
         if self.ui.start_screen {
             self.ui.backstage = true;
             self.ui.backstage_page = "home".into();

@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 use super::state::DefaultApp;
 use super::{FileDialogAnswer, FileDialogRequest, WordApp, async_saves, paste_picture, printing, system_clipboard};
 
@@ -119,3 +120,55 @@ pub type Inbox = std::sync::Arc<std::sync::Mutex<Vec<(String, Vec<u8>)>>>;
 /// [`Services::host_save`]: `(file name, bytes, save_as)`. An error means the page didn't get
 /// the file, and the save failed.
 pub type HostSaveFn = Box<dyn Fn(&str, &[u8], bool) -> Result<(), String>>;
+
+/// What an embedding host shows. Ares hides all four: it owns the window, files and help.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Chrome {
+    /// The title bar: AutoSave, the Quick Access Toolbar, the account initials, the community
+    /// button, the "Tell me" Search box and the title.
+    pub title_bar: bool,
+    /// The ribbon's File tab and the Backstage it opens (also Alt, F, `ui.tab {"tab": "File"}`
+    /// and `ui.backstage`), and the Start screen ([`WordApp::start_screen`]).
+    pub backstage: bool,
+    /// About (dialog, Backstage link, Help › Help, `ui.dialog {"name": "about"}`), Check for
+    /// Updates (`ui.checkForUpdates`, `help.checkForUpdates`) and the community Discord
+    /// (`ui.discord`, the Backstage link and the title bar button).
+    pub about: bool,
+    /// Automation: View › Macros (`tools.macros`, the Macros dialog), and Help's Agents group with
+    /// the Commands palette (`ui.dialog {"name": "commands"}`, `tools.search` without a query,
+    /// Alt+Q).
+    pub automate: bool,
+}
+
+impl Default for Chrome {
+    fn default() -> Self {
+        Chrome { title_bar: true, backstage: true, about: true, automate: true }
+    }
+}
+
+impl Chrome {
+    /// Whether these switches hide what command `id` with `params` reaches.
+    pub(crate) fn refuses(&self, id: &str, params: &serde_json::Value) -> bool {
+        let s = |k: &str| params.get(k).and_then(serde_json::Value::as_str);
+        match id {
+            "ui.backstage" => !self.backstage,
+            "ui.tab" => !self.backstage && s("tab") == Some("File"),
+            "ui.dialog" => s("name").is_some_and(|name| self.hides_dialog(name)),
+            "ui.checkForUpdates" | "help.checkForUpdates" | "ui.discord" => !self.about,
+            "tools.macros" => !self.automate,
+            // With a query it's a lookup for scripts and agents; without one it opens Search.
+            "tools.search" => !self.automate && params.get("query").is_none(),
+            _ => false,
+        }
+    }
+
+    /// Whether these switches hide the dialog named `name` ([`crate::dialogs::Dialog::open`]).
+    pub(crate) fn hides_dialog(&self, name: &str) -> bool {
+        match name {
+            // The About dialog, and the tabs it can open on.
+            "about" | "contributors" | "models" | "languageData" => !self.about,
+            "macros" | "commands" => !self.automate,
+            _ => false,
+        }
+    }
+}

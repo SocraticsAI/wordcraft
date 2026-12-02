@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 //! Word-style keytips: Alt (or F10) shows letter badges over ribbon tabs, then over a tab's
 //! controls; numbered badges also reach the customized Quick Access Toolbar. Typing never
 //! reaches the document while active.
@@ -145,7 +146,9 @@ pub fn tab_letter(tab: &str) -> &'static str {
 
 /// The tabs that carry a badge, in display order.
 pub fn badge_tabs(app: &WordApp) -> Vec<&'static str> {
-    let mut v: Vec<&'static str> = TAB_LETTERS.iter().filter(|(_, l)| !l.is_empty()).map(|(t, _)| *t).collect();
+    // No File (Alt, F) when the host hid the Backstage ([`crate::Chrome::backstage`]).
+    let mut v: Vec<&'static str> =
+        TAB_LETTERS.iter().filter(|(t, l)| !l.is_empty() && (app.chrome.backstage || *t != "File")).map(|(t, _)| *t).collect();
     if crate::ribbon::in_table_public(app) {
         v.extend_from_slice(&["Table Design", "Table Layout"]);
     }

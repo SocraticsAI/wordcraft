@@ -21,3 +21,26 @@ touch carries a notice on its first line.
    `crates/engine/src/{io.rs,packs.rs,sample.rs,cmd/chart.rs,cmd/citations.rs,cmd/smart_art.rs,cmd/view.rs,io/safe_save.rs,session/lifecycle.rs}`,
    `crates/ui-egui/src/{app/commands.rs,backstage.rs,chrome.rs,dialogs/chrome.rs,dialogs/dispatch.rs,file_browser.rs,font_download.rs,language_packs.rs,options.rs,print_page.rs,updates_ui.rs,windows.rs,ribbon/view.rs}`,
    `apps/wordcraft-web/src/{host.rs,web.rs}`, `Cargo.lock`. Not proposed upstream.
+2. **Chrome switches for the host** (2026). `wordcraft_ui_egui::Chrome { title_bar, backstage, about, automate }`
+   (all on by default, which keeps WordCraft as it is) is a public `WordApp.chrome` field. Off, `title_bar` drops
+   the title bar; `backstage` drops the File tab, the Backstage (whatever asks for it, Print and Options
+   included, shows the document instead), its Alt, F keytip and the Start screen (`WordApp::start_screen` does
+   nothing); `about` drops Help › Help, Check for Updates and Community Discord, the Backstage's About and
+   Discord links, the title bar's Discord button and the About dialog with its tabs; `automate` drops View ›
+   Macros, Help's Agents group, the Macros dialog and the Commands palette (Alt+Q, the Search keytip). `run` and
+   `execute` refuse the commands behind a hidden surface with "`{id}` is not available here": `ui.backstage`,
+   `ui.tab {"tab": "File"}`, `ui.dialog` for `about`/`contributors`/`models`/`languageData`/`macros`/`commands`,
+   `ui.checkForUpdates`, `help.checkForUpdates`, `ui.discord`, `tools.macros`, and `tools.search` without a
+   `query` (a query is still a lookup for scripts). Files:
+   `crates/ui-egui/src/{lib.rs,services.rs,app.rs,app/commands.rs,app/frame.rs,window_ui.rs,ribbon.rs,ribbon/review.rs,ribbon/view.rs,keytips.rs,backstage.rs,chrome.rs,dialogs.rs}`,
+   `crates/ui-egui/tests/host_chrome.rs`. Not proposed upstream.
+3. **Host palette** (2026). `wordcraft_ui_egui::theme::set_host_tokens(ctx, light, dark)` replaces the light and
+   dark `Tokens` for the rest of the process and restyles `ctx` at once, keeping its light/dark/system choice;
+   `Tokens::light()` and `Tokens::dark()` return the host's palettes once set, WordCraft's own before. Files:
+   `crates/ui-egui/src/theme.rs`, `crates/ui-egui/tests/host_palette.rs`. Not proposed upstream.
+4. **Shortcut query** (2026). `wordcraft_ui_egui::is_shortcut(&app, key, modifiers)` says, running nothing,
+   whether a key press is one of WordCraft's chord shortcuts (Ctrl/Cmd, Alt or an F-key bound to a command, or
+   the interface's own Alt+Q and Ctrl+F1), so an embedding host can stop the browser acting on it. AltGr
+   (Ctrl+Alt) never counts, nor does a shortcut whose surface the host hid with `Chrome`. Files:
+   `crates/ui-egui/src/{lib.rs,keys.rs,keys/shortcuts.rs}`, `crates/ui-egui/tests/host_keys.rs`. Not proposed
+   upstream.

@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 use super::common::{mi, stack};
 use super::language::language_menu;
 use super::{Ui, WordApp, big, big_toggle, group, json, menu_button, small};
@@ -172,12 +173,17 @@ pub(super) fn developer(app: &mut WordApp, ui: &mut Ui) {
 }
 
 pub(super) fn help(app: &mut WordApp, ui: &mut Ui) {
-    group(ui, "Help", None, app, |ui, app| {
-        big(ui, app, "help", "Help", "ui.dialog", json!({"name": "about"}), false);
-        big(ui, app, "checkForUpdates", "Check for\nUpdates…", "ui.checkForUpdates", json!({}), false);
-        big(ui, app, "discord", "Community\nDiscord", "ui.discord", json!({}), false);
-    });
-    group(ui, "Agents", None, app, |ui, app| {
-        big(ui, app, "macros", "Commands", "ui.dialog", json!({"name": "commands"}), false);
-    });
+    // Each group only when the host shows it ([`crate::Chrome`]).
+    if app.chrome.about {
+        group(ui, "Help", None, app, |ui, app| {
+            big(ui, app, "help", "Help", "ui.dialog", json!({"name": "about"}), false);
+            big(ui, app, "checkForUpdates", "Check for\nUpdates…", "ui.checkForUpdates", json!({}), false);
+            big(ui, app, "discord", "Community\nDiscord", "ui.discord", json!({}), false);
+        });
+    }
+    if app.chrome.automate {
+        group(ui, "Agents", None, app, |ui, app| {
+            big(ui, app, "macros", "Commands", "ui.dialog", json!({"name": "commands"}), false);
+        });
+    }
 }

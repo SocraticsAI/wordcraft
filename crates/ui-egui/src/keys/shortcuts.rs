@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: a pure shortcut query for an embedding host. See MODIFICATIONS.md.
 use super::canvas::leave_full_screen;
 use super::{Key, Modifiers, Value, WordApp, json};
 
@@ -113,6 +114,23 @@ pub(super) fn ui_shortcut(key: Key, m: Modifiers) -> Option<(&'static str, Value
         Key::F1 if m.ctrl && !m.alt && !m.shift && !m.mac_cmd && !cfg!(target_os = "macos") => Some(("ui.collapseRibbon", json!({}))),
         _ => None,
     }
+}
+
+/// Whether a key press is one of WordCraft's chord shortcuts (Ctrl/Cmd, Alt or an F-key that resolves to a
+/// command, or the UI's own Alt+Q / Ctrl+F1), so an embedding host can stop the browser acting on it. Pure:
+/// runs nothing. A shortcut whose surface the host hid ([`crate::Chrome`]) doesn't count.
+pub fn is_shortcut(app: &WordApp, key: Key, m: Modifiers) -> bool {
+    // AltGr types.
+    if m.alt && m.ctrl {
+        return false;
+    }
+    if !is_global_shortcut(key, m) {
+        return false;
+    }
+    let Some(name) = key_name(key) else { return false };
+    let shown = |id: &str, params: &Value| !app.chrome.refuses(id, params);
+    app.session.keymap.resolve(&app.session.registry, &combo(m, name, true)).is_some_and(|spec| shown(spec.id, &json!({})))
+        || ui_shortcut(key, m).is_some_and(|(id, params)| shown(id, &params))
 }
 
 /// Find and run the command bound to this key. Returns true if handled.

@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 //! The ribbon: tab strip and every tab's groups. Each control runs a command by id.
 
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
@@ -117,11 +118,12 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
     // contextual ones (the Outlining tab right after File). A contextual tab (Table, Picture
     // Format) may be stored while the selection moved away, and a tab may have been hidden.
     let user_tabs = app.session.ribbon.tabs().into_owned();
-    let mut tabs: Vec<(String, bool)> = vec![("File".to_string(), false)];
+    // A host without the Backstage has no File tab.
+    let mut tabs: Vec<(String, bool)> = if app.chrome.backstage { vec![("File".to_string(), false)] } else { Vec::new() };
     tabs.extend(user_tabs.iter().filter(|e| !e.hidden).map(|e| (e.name.clone(), e.custom)));
     for ct in contextual_tabs(&app.session) {
         if ct == "Outlining" {
-            tabs.insert(1.min(tabs.len()), (ct.to_string(), false));
+            tabs.insert(usize::from(app.chrome.backstage).min(tabs.len()), (ct.to_string(), false));
         } else if !tabs.iter().any(|(n, _)| n == ct) {
             tabs.push((ct.to_string(), false));
         }

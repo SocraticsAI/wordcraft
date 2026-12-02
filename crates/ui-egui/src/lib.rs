@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches and shortcut query. See MODIFICATIONS.md.
 //! WordCraft's egui front end: a Word-style window (title bar with Quick Access Toolbar, ribbon,
 //! rulers, page canvas, panes, status bar, Backstage, dialogs) over `wordcraft-engine`.
 //!
@@ -117,7 +118,8 @@ mod state;
 use app::control_click_as_secondary;
 pub(crate) use app::works_without_document;
 pub use clock::now_ms;
-pub use services::{HostSaveFn, Inbox, Services};
+pub use keys::is_shortcut;
+pub use services::{Chrome, HostSaveFn, Inbox, Services};
 pub use state::{AutoSaveBlock, DefaultApp, SaveChoice, keeps_everything};
 
 /// Web: a save the browser's picker hasn't finished ([`async_saves`]).
@@ -658,6 +660,8 @@ pub struct WordApp {
     pub session: Session,
     pub ui: UiState,
     pub services: Services,
+    /// What an embedding host shows ([`Chrome`]); everything by default.
+    pub chrome: Chrome,
     /// Only a successfully published copy may reuse this window's private fragment.
     pub clipboard_published: bool,
     pub printing: printing::State,
