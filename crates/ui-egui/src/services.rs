@@ -125,18 +125,20 @@ pub type HostSaveFn = Box<dyn Fn(&str, &[u8], bool) -> Result<(), String>>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Chrome {
     /// The title bar: AutoSave, the Quick Access Toolbar, the account initials, the community
-    /// button, the "Tell me" Search box and the title.
+    /// button, the "Tell me" Search box and the title; and Full Screen's bar, its twin.
     pub title_bar: bool,
     /// The ribbon's File tab and the Backstage it opens (also Alt, F, `ui.tab {"tab": "File"}`
-    /// and `ui.backstage`), and the Start screen ([`WordApp::start_screen`]).
+    /// and `ui.backstage`), the title bar's account button (it opens File › Options), and the
+    /// Start screen ([`WordApp::start_screen`]).
     pub backstage: bool,
     /// About (dialog, Backstage link, Help › Help, `ui.dialog {"name": "about"}`), Check for
     /// Updates (`ui.checkForUpdates`, `help.checkForUpdates`) and the community Discord
     /// (`ui.discord`, the Backstage link and the title bar button).
     pub about: bool,
-    /// Automation: View › Macros (`tools.macros`, the Macros dialog), and Help's Agents group with
-    /// the Commands palette (`ui.dialog {"name": "commands"}`, `tools.search` without a query,
-    /// Alt+Q).
+    /// Automation: View › Macros (`tools.macros`, `tools.recordMacro`, the Macros dialog), and
+    /// Help's Agents group with the Commands palette (`ui.dialog {"name": "commands"}`,
+    /// `tools.search` without a query, Alt+Q, and the Search box in the title bar and in Full
+    /// Screen).
     pub automate: bool,
 }
 
@@ -155,7 +157,7 @@ impl Chrome {
             "ui.tab" => !self.backstage && s("tab") == Some("File"),
             "ui.dialog" => s("name").is_some_and(|name| self.hides_dialog(name)),
             "ui.checkForUpdates" | "help.checkForUpdates" | "ui.discord" => !self.about,
-            "tools.macros" => !self.automate,
+            "tools.macros" | "tools.recordMacro" => !self.automate,
             // With a query it's a lookup for scripts and agents; without one it opens Search.
             "tools.search" => !self.automate && params.get("query").is_none(),
             _ => false,

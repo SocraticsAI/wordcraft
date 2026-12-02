@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 use super::buttons::enabled;
 use super::{Rect, Response, Ui, WordApp};
 
@@ -131,7 +132,8 @@ pub(super) fn keytip_badge(ui: &Ui, rect: Rect, id: &str, name: &str) {
         return;
     }
     let tab = ui.data(|d| d.get_temp::<String>(crate::keytips::tab_id())).unwrap_or_default();
-    let controls = crate::keytips::controls_public(&tab);
+    let chrome = ui.data(|d| d.get_temp::<crate::Chrome>(crate::keytips::chrome_id())).unwrap_or_default();
+    let controls = crate::keytips::controls_public(&tab, chrome);
     // Match by command id first; fall back to tooltip prefix, since widget tooltips carry
     // extra text ("Paste (⌘V)") the canonical control name does not.
     let Some(i) = controls

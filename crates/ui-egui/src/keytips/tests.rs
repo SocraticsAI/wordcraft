@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 use super::*;
 
 fn app() -> WordApp {
@@ -132,7 +133,7 @@ fn every_keytip_command_is_registered() {
     let catalog: Vec<&str> = wordcraft_engine::catalog::entries().into_iter().map(|e| e.3).collect();
     let mut missing = Vec::new();
     for (tab, _) in TAB_LETTERS.iter().chain(&TABLE_TAB_LETTERS) {
-        for ctrl in controls(tab) {
+        for ctrl in all_controls(tab) {
             if let Target::Cmd { id, .. } = ctrl.target
                 && a.session.registry.get(id).is_none()
                 && !catalog.contains(&id)
@@ -151,7 +152,7 @@ fn layout_tab_includes_fit_one_page_keytip() {
     let a = app();
     let (_, cmds) = letters(&a);
     let layout_cmds = cmds.iter().find(|(t, _)| t == "Layout").expect("Layout tab exists");
-    let ctrls = controls("Layout");
+    let ctrls = all_controls("Layout");
     let fit_idx = ctrls.iter().position(|c| match &c.target {
         Target::Cmd { id, .. } => *id == "layout.fitOnePage",
         _ => false,
@@ -240,7 +241,7 @@ fn keytips_never_reuse_another_commands_shortcut_letter() {
     let reserved = reserved_letters(&a);
     let (_, cmds) = letters(&a);
     for (tab, ls) in &cmds {
-        let ctrls = controls(tab);
+        let ctrls = all_controls(tab);
         let ids: Vec<String> = ctrls
             .iter()
             .map(|c| match &c.target {
@@ -574,7 +575,7 @@ fn a_menu_buttons_keytip_does_not_depend_on_the_language() {
     let rects = h.ctx.data(|d| d.get_temp::<Vec<(egui::Rect, String)>>(rects_id())).unwrap_or_default();
     crate::i18n::pseudo::set(false);
     assert_eq!((h.state().ui.tab.as_str(), h.state().ui.keytips), ("Home", Phase::Commands));
-    let paste = controls_public("Home").iter().position(|c| c.id == "edit.paste").unwrap();
+    let paste = controls_public("Home", crate::Chrome::default()).iter().position(|c| c.id == "edit.paste").unwrap();
     let letter = h.ctx.data(|d| d.get_temp::<Vec<String>>(letters_id().with("Home"))).and_then(|l| l.get(paste).cloned()).unwrap();
     assert!(rects.iter().any(|(_, l)| *l == letter), "Paste's {letter} badge is drawn: {rects:?}");
 }

@@ -387,19 +387,25 @@ pub fn title_bar(app: &mut WordApp, ui: &mut Ui) {
                     ui.with_layout(crate::rtl::far_side(ui, egui::Align::Center), |ui| {
                         // The room left of the account button and its space, less the spaces between the
                         // three controls and a gap from the Quick Access Toolbar.
-                        let room = ui.available_width() - control_h - 8.0 - 3.0 * ui.spacing().item_spacing.x - 8.0;
+                        // The account button opens File › Options, so it goes with the Backstage
+                        // ([`crate::Chrome`]).
+                        let account = app.chrome.backstage;
+                        let account_w = if account { control_h + 8.0 } else { 0.0 };
+                        let room = ui.available_width() - account_w - 3.0 * ui.spacing().item_spacing.x - 8.0;
                         let discord = app.ui.show_discord && app.chrome.about;
                         let fit = TitleBarFit::new(room, discord, control_h);
                         // Account / community.
-                        let (r, resp) = ui.allocate_exact_size(vec2(control_h, control_h), Sense::click());
-                        ui.painter().circle_filled(r.center(), control_h / 2.0 - 1.0, t.accent);
-                        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Account")));
-                        let initials: String = app.session.user_initials().chars().take(2).collect();
-                        ui.painter().text(r.center(), Align2::CENTER_CENTER, initials, semibold(10.5), t.on_accent);
-                        if resp.on_hover_text(format!("{} — set your name in File › Options", app.session.author)).clicked() {
-                            let _ = app.run("ui.backstage", json!({"value": true, "page": "options", "pane": "general"}));
+                        if account {
+                            let (r, resp) = ui.allocate_exact_size(vec2(control_h, control_h), Sense::click());
+                            ui.painter().circle_filled(r.center(), control_h / 2.0 - 1.0, t.accent);
+                            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Account")));
+                            let initials: String = app.session.user_initials().chars().take(2).collect();
+                            ui.painter().text(r.center(), Align2::CENTER_CENTER, initials, semibold(10.5), t.on_accent);
+                            if resp.on_hover_text(format!("{} — set your name in File › Options", app.session.author)).clicked() {
+                                let _ = app.run("ui.backstage", json!({"value": true, "page": "options", "pane": "general"}));
+                            }
+                            ui.add_space(8.0);
                         }
-                        ui.add_space(8.0);
                         if discord {
                             let (r, resp) = ui.allocate_exact_size(vec2(if fit.discord_label { 84.0 } else { 22.0 }, 22.0), Sense::click());
                             ui.painter().rect_filled(r, 11.0, if resp.hovered() { t.accent_text } else { t.accent });
@@ -426,7 +432,10 @@ pub fn title_bar(app: &mut WordApp, ui: &mut Ui) {
                             }
                             ui.add_space(8.0);
                         }
-                        search_box(app, ui, control_h, fit.search);
+                        // Search opens the Commands palette, so it goes with automation.
+                        if app.chrome.automate {
+                            search_box(app, ui, control_h, fit.search);
+                        }
                         right_start = if rtl { ui.min_rect().max.x } else { ui.min_rect().min.x };
                     });
                 })
@@ -743,6 +752,11 @@ pub const SCREEN_BAR_HEIGHT: f32 = 30.0;
 /// The slim bar across the top in Focus ("⋯" drops the ribbon down over the page) and Full
 /// Screen View (Search, which finds and runs any command).
 pub fn screen_bar(app: &mut WordApp, ui: &mut Ui, screen: Screen) {
+    // Full Screen's bar holds Search alone: it shows only where the host shows the title bar and
+    // the Commands palette ([`crate::Chrome`]). Focus's bar brings the ribbon back, so it stays.
+    if screen == Screen::FullScreen && !(app.chrome.title_bar && app.chrome.automate) {
+        return;
+    }
     let t = Tokens::get(ui.ctx());
     let fill = if screen == Screen::Focus { FOCUS_CANVAS } else { t.title_bar };
     egui::Panel::top("screen_bar").exact_size(SCREEN_BAR_HEIGHT).show_separator_line(false).frame(egui::Frame::NONE.fill(fill)).show(ui, |ui| {

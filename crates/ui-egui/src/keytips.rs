@@ -20,6 +20,10 @@ pub fn tab_id() -> egui::Id {
 pub fn letters_id() -> egui::Id {
     egui::Id::unique("wc_keytips_letters")
 }
+/// Stable id for the host's switches ([`crate::Chrome`]), which the widgets read to find their badges.
+pub fn chrome_id() -> egui::Id {
+    egui::Id::unique("wc_keytips_chrome")
+}
 /// Stable id for the keytips' badge rectangles.
 pub fn rects_id() -> egui::Id {
     egui::Id::unique("wc_keytips_rects")
@@ -194,8 +198,22 @@ struct Control {
     target: Target,
 }
 
+/// A tab's controls as drawn under the host's switches: the ones whose command the host hid
+/// ([`crate::Chrome::refuses`], the same rule that hides their groups, e.g. Help › Help and View ›
+/// Macros) are left out, so the badges, their letters and what a letter runs agree.
+fn controls(tab: &str, chrome: crate::Chrome) -> Vec<Control> {
+    all_controls(tab)
+        .into_iter()
+        .filter(|c| match &c.target {
+            Target::Tab(tab) => !chrome.refuses("ui.tab", &serde_json::json!({ "tab": tab })),
+            Target::Cmd { id, params } => !chrome.refuses(id, params),
+            Target::Dialog { name } => !chrome.hides_dialog(name),
+        })
+        .collect()
+}
+
 /// A tab's controls in the order they are drawn; mirrors `ribbon.rs`, so badges land in order.
-fn controls(tab: &str) -> Vec<Control> {
+fn all_controls(tab: &str) -> Vec<Control> {
     let c = |tip: &'static str, id: &'static str| Control { tip, target: Target::Cmd { id, params: serde_json::json!({}) } };
     let m = c;
     let d = |tip: &'static str, name: &'static str| Control { tip, target: Target::Dialog { name } };
@@ -435,7 +453,7 @@ fn controls(tab: &str) -> Vec<Control> {
 /// initial, then any free letter — never a reserved or already-assigned one.
 fn letters_for(app: &WordApp, tab: &str) -> Vec<String> {
     let reserved = reserved_letters(app);
-    let ctrls = controls(tab);
+    let ctrls = controls(tab, app.chrome);
     let n = ctrls.len();
     let mut out: Vec<Option<String>> = vec![None; n];
     let mut used: Vec<char> = Vec::new();
@@ -532,9 +550,10 @@ pub struct ControlInfo {
     pub id: &'static str,
 }
 
-/// A tab's badgeable controls in drawing order, for the widgets to find their own badges.
-pub fn controls_public(tab: &str) -> Vec<ControlInfo> {
-    controls(tab)
+/// A tab's badgeable controls in drawing order under the host's switches, for the widgets to
+/// find their own badges.
+pub fn controls_public(tab: &str, chrome: crate::Chrome) -> Vec<ControlInfo> {
+    controls(tab, chrome)
         .into_iter()
         .map(|c| ControlInfo {
             tip: c.tip,
@@ -606,8 +625,8 @@ pub fn letter_for(app: &WordApp, index: usize) -> String {
 }
 
 /// The number of badgeable controls on a tab (so callers can index them in drawing order).
-pub fn control_count(tab: &str) -> usize {
-    controls(tab).len()
+pub fn control_count(tab: &str, chrome: crate::Chrome) -> usize {
+    controls(tab, chrome).len()
 }
 
 /// Handle a key while keytips are showing. Returns true when the key was consumed.
@@ -675,7 +694,7 @@ pub fn handle_key(app: &mut WordApp, key: egui::Key) -> bool {
                     Phase::Commands => {
                         let tab = app.ui.tab.clone();
                         let ls = letters_for(app, &tab);
-                        let ctrls = controls(&tab);
+                        let ctrls = controls(&tab, app.chrome);
                         // Badges are never the start of one another, so a complete one is the one.
                         let name = format!("{}{name}", app.ui.keytip_prefix);
                         // The start of a two-letter badge: wait for its next letter, with
@@ -886,6 +905,7 @@ pub fn logic(app: &mut WordApp, ctx: &egui::Context) {
     ctx.data_mut(|d| {
         d.insert_temp(phase_id(), app.ui.keytips);
         d.insert_temp(tab_id(), app.ui.tab.clone());
+        d.insert_temp(chrome_id(), app.chrome);
         if matches!(app.ui.keytips, Phase::Commands) {
             d.insert_temp(letters_id().with(&app.ui.tab), letters_for(app, &app.ui.tab));
             d.insert_temp(rects_id(), Vec::<(egui::Rect, String)>::new());
