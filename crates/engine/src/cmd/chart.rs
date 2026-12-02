@@ -149,10 +149,12 @@ fn has_chart(s: &Session) -> Option<&'static str> {
     match selected(s) {
         Some((_, InlineObject::Graphic { graphic, .. })) if graphic.chart.is_some() => None,
         Some((_, InlineObject::Graphic { graphic, .. })) if graphic.kind == GraphicKind::Chart => {
-            {
             static REASON: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-            Some(REASON.get_or_init(|| format!("this chart was made in another program: {} shows it but can't edit it", wordcraft_doc::brand::name())).as_str())
-        }
+            Some(
+                REASON
+                    .get_or_init(|| format!("this chart was made in another program: {} shows it but can't edit it", wordcraft_doc::brand::name()))
+                    .as_str(),
+            )
         }
         _ => Some("select a chart first"),
     }

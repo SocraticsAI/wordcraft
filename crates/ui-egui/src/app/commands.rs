@@ -827,9 +827,10 @@ impl WordApp {
             // button does it ([`WordApp::make_default_app`]); scripts, the control channel and
             // MCP get an error.
             "ui.makeDefaultApp" => {
-                return Some(Err(
-                    format!("making {} the default app needs a click in File › Options › General; scripts and agents can't change system defaults", wordcraft_doc::brand::name()),
-                ));
+                return Some(Err(format!(
+                    "making {} the default app needs a click in File › Options › General; scripts and agents can't change system defaults",
+                    wordcraft_doc::brand::name()
+                )));
             }
             "ui.discord" => {
                 self.canvas.open_url = Some("https://discord.gg/artcraft".into());

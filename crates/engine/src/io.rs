@@ -419,8 +419,13 @@ fn open_by_content(
     } else if bytes.starts_with(ZIP_SIG) {
         (read_docx(bytes, None).map_err(|e| format!("{name}: not a document {} can open ({e})", wordcraft_doc::brand::name()))?, false)
     } else if bytes.starts_with(OLE_SIG) {
-        open_binary_doc(bytes, password)
-            .map_err(|e| if needs_password(&e) || wrong_password(&e) { e } else { format!("{name}: not a document {} can open ({e})", wordcraft_doc::brand::name()) })?
+        open_binary_doc(bytes, password).map_err(|e| {
+            if needs_password(&e) || wrong_password(&e) {
+                e
+            } else {
+                format!("{name}: not a document {} can open ({e})", wordcraft_doc::brand::name())
+            }
+        })?
     } else if bytes.starts_with(b"{\\rtf") {
         (wordcraft_formats::rtf::import(bytes)?, false)
     } else if is_word_xml(bytes) {

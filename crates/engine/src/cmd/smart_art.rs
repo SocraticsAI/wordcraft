@@ -175,10 +175,12 @@ fn has_smart_art(s: &Session) -> Option<&'static str> {
     match selected(s) {
         Some((_, InlineObject::Graphic { graphic, .. })) if graphic.smart_art.is_some() => None,
         Some((_, InlineObject::Graphic { graphic, .. })) if graphic.kind == GraphicKind::Diagram => {
-            {
             static REASON: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-            Some(REASON.get_or_init(|| format!("this diagram was made in another program: {} shows it but can't edit it", wordcraft_doc::brand::name())).as_str())
-        }
+            Some(
+                REASON
+                    .get_or_init(|| format!("this diagram was made in another program: {} shows it but can't edit it", wordcraft_doc::brand::name()))
+                    .as_str(),
+            )
         }
         _ => Some("select a diagram first"),
     }

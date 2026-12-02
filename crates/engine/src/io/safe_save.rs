@@ -119,10 +119,15 @@ fn create_directly(path: &Path, refused: io::Error, prepare: impl FnOnce(&mut Fi
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
             return Err(guided(
                 refused,
-                &format!("This folder doesn't let {} create the temporary file a safe save needs, so the existing file was left unchanged.", wordcraft_doc::brand::name()),
+                &format!(
+                    "This folder doesn't let {} create the temporary file a safe save needs, so the existing file was left unchanged.",
+                    wordcraft_doc::brand::name()
+                ),
             ));
         }
-        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return Err(guided(e, &format!("{} can't create files in this folder.", wordcraft_doc::brand::name()))),
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
+            return Err(guided(e, &format!("{} can't create files in this folder.", wordcraft_doc::brand::name())));
+        }
         Err(e) => return Err(e),
     };
     let Err(failed) = prepare(&mut file) else {

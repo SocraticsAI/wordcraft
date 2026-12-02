@@ -1,5 +1,5 @@
 // Added by Socratics, 2026. See MODIFICATIONS.md.
-use wordcraft_engine::{io, Session};
+use wordcraft_engine::{Session, io};
 
 #[test]
 fn saved_files_and_author_carry_the_host_name() {
