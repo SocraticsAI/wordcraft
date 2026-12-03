@@ -1,6 +1,6 @@
-// Modified by Socratics, 2026: theme references kept for writing back. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: theme references kept for writing back; partial table cell margins; shading turned off. See MODIFICATIONS.md.
 use super::char_props::PropChange;
-use super::color::Rgb;
+use super::color::{Rgb, ShadingOff};
 use super::para_props::{Align, Borders};
 use super::theme_refs::{ThemeRefs, live_box_theme};
 use super::{Deserialize, Serialize};
@@ -123,6 +123,27 @@ pub fn anchor_ooxml(a: VAlign) -> &'static str {
     }
 }
 
+/// A table's `w:tblCellMar` that left sides out (ECMA-376 §17.4.42): the sides it gave, points
+/// (top, left, bottom, right), the margins the reader made of them with the inherited ones
+/// ([`TableProps::cell_margins`]), and the table style they were inherited from.
+#[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct PartialCellMargins {
+    pub sides: [Option<f32>; 4],
+    pub read: [f32; 4],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+}
+
+impl PartialCellMargins {
+    /// The sides to write for a table whose margins are now `margins` under table style `style`:
+    /// those given, while the margins are still the ones read and the style the one they
+    /// inherited from (restyled, the margins the app shows are written whole).
+    pub fn sides_for(&self, margins: Option<[f32; 4]>, style: Option<&str>) -> Option<[Option<f32>; 4]> {
+        (margins == Some(self.read) && style == self.style.as_deref()).then_some(self.sides)
+    }
+}
+
 /// Table-wide properties.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -138,6 +159,10 @@ pub struct TableProps {
     pub borders: Option<Borders>,
     /// Default cell margins (top, left, bottom, right), points.
     pub cell_margins: Option<[f32; 4]>,
+    /// A `w:tblCellMar` that left sides out, as read: written back with only those sides while
+    /// `cell_margins` is still what the reader made of it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub partial_cell_margins: Option<PartialCellMargins>,
     /// Fixed column widths (no auto-fit).
     pub fixed: bool,
     /// Table style options ("look"): header row, total row, banded rows, first column, last
@@ -283,6 +308,9 @@ pub struct CellProps {
     pub span: u32,
     pub vmerge: VMerge,
     pub shading: Option<Rgb>,
+    /// Shading turned off (`shading` is then `None`), over shading the table style gives.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shading_off: Option<Box<ShadingOff>>,
     pub borders: Option<Borders>,
     /// Theme colours the file named for the shading and borders, kept for writing back (never
     /// drawn; see [`ThemeRefs`]).
@@ -360,9 +388,23 @@ impl TableProps {
     pub fn live_theme(&self) -> Option<ThemeRefs> {
         live_box_theme(self.theme.as_deref(), self.shading, self.borders.as_ref())
     }
+    /// The sides of a partial `w:tblCellMar` a writer still writes alone
+    /// ([`PartialCellMargins::sides_for`]); `None` when the margins are written whole.
+    pub fn live_partial_cell_margins(&self) -> Option<[Option<f32>; 4]> {
+        self.partial_cell_margins.as_ref().and_then(|p| p.sides_for(self.cell_margins, self.style.as_deref()))
+    }
 }
 
 impl CellProps {
+    /// The per-side margins in effect: none when the cell sets all four (`margins`), which win.
+    pub fn live_partial_margins(&self) -> Option<[Option<f32>; 4]> {
+        self.partial_margins.filter(|_| self.margins.is_none())
+    }
+    /// Shading turned off, while no shading is set over it: the cell has no fill, whatever its
+    /// table style gives.
+    pub fn live_shading_off(&self) -> Option<&ShadingOff> {
+        self.shading_off.as_deref().filter(|_| self.shading.is_none())
+    }
     /// The theme references that still hold for the shading and borders; `None` when none does.
     pub fn live_theme(&self) -> Option<ThemeRefs> {
         live_box_theme(self.theme.as_deref(), self.shading, self.borders.as_ref())
@@ -371,10 +413,12 @@ impl CellProps {
 
 eq_with_live_theme!(TableProps;
     style, width, width_pct, align, indent, borders, cell_margins, fixed, look, shading, caption, description, float, fmt_change,
-    bidi_visual, space_before, space_after
+    bidi_visual, space_before, space_after;
+    live partial_cell_margins => live_partial_cell_margins
 );
 
 eq_with_live_theme!(CellProps;
-    width, width_pct, span, vmerge, shading, borders, valign, margins, partial_margins, text_direction, text_direction_set, no_wrap,
-    hide_mark, fmt_change, picture
+    width, width_pct, span, vmerge, shading, borders, valign, margins, text_direction, text_direction_set, no_wrap,
+    hide_mark, fmt_change, picture;
+    live partial_margins => live_partial_margins, shading_off => live_shading_off
 );

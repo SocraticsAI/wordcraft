@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: shading turned off in cells and table style parts. See MODIFICATIONS.md.
 //! Table layout: column widths, cell boxes, row heights, merged cells, borders and shading,
 //! table-style conditional formatting. Rows are laid out as free-standing boxes; pagination
 //! moves whole rows or splits them between lines (`split_row`).
@@ -332,7 +333,8 @@ fn region_look(st: &TableStyleProps, region: Region) -> RegionLook {
     let mut out = RegionLook { fill: None, v_align: None, borders: Vec::new() };
     for part in region.iter() {
         let f = st.part(part);
-        out.fill = f.fill.or(out.fill);
+        // A part whose shading the style turns off has no fill from the parts under it.
+        out.fill = if f.fill.is_none() && st.parts.part_shading_off.contains_key(&part) { None } else { f.fill.or(out.fill) };
         out.v_align = f.v_align.or(out.v_align);
         // The whole table's borders are the table borders, applied on their own.
         if part != TablePart::WholeTable
@@ -537,7 +539,8 @@ pub fn layout_table(ctx: &mut Ctx, story: StoryRef, t: &Table, path: &[u32], ava
                 looks.push((region, region_look(st, region)));
             }
             let look = looks.iter().find(|(r, _)| *r == region).map(|(_, l)| l);
-            let fill = cell.props.shading.or(look.and_then(|l| l.fill));
+            // A cell turning shading off has no fill, whatever its table style gives.
+            let fill = if cell.props.live_shading_off().is_some() { None } else { cell.props.shading.or(look.and_then(|l| l.fill)) };
             let text = cell_text.iter().find(|(r, _)| *r == region).map(|(_, c)| c);
             let mut cpath = path.to_vec();
             cpath.push(ri as u32);

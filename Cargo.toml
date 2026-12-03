@@ -159,7 +159,7 @@ debug = 0
 # Required by craft-pdf: the backend rejects writers that failed during unwinding.
 [patch.crates-io]
 # Socratics: from the SocraticsAI/craft-libs fork with the rest of craft-libs (see below).
-krilla = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
+krilla = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
@@ -176,50 +176,51 @@ egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "6d518fc7
 egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
 winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
 
-# Socratics: every craft-libs crate comes from the SocraticsAI/craft-libs fork (tag socratics-93dac78c-1,
-# upstream 93dac78c plus theme fonts and colours written back; see MODIFICATIONS.md). All of them, so no crate
+# Socratics: every craft-libs crate comes from the SocraticsAI/craft-libs fork (tag socratics-93dac78c-2,
+# upstream 93dac78c plus theme references, cell margins, table style cells and shading turned off kept;
+# see MODIFICATIONS.md). All of them, so no crate
 # is built twice from two sources.
 [patch."https://github.com/storytold/craft-libs"]
-craft-atomic = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-cfb = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-codepage = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-dds = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-doc-binary = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-docx = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-drawingml = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-flow = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-font-catalog = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-font-store = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-fonts-build = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-html = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-i18n = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-image-codecs = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-jpeg = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-latex = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-markdown = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-math = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-mcp-server = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-metadata = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-metafile = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-mime = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-odf = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-ods = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-offcrypto = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-opc = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-pdf = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-print = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-proof = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-rtf = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-sheet = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-ssip = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-tiff = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-ui = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-update = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-web-api = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-web-host = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-window = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-wordmodel = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-xls = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-xlsx = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-xml = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
-craft-zip = { git = "https://github.com/SocraticsAI/craft-libs", rev = "3d2777ac6b5f3a812325e3d2b597124b86b02c82" }
+craft-atomic = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-cfb = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-codepage = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-dds = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-doc-binary = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-docx = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-drawingml = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-flow = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-font-catalog = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-font-store = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-fonts-build = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-html = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-i18n = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-image-codecs = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-jpeg = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-latex = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-markdown = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-math = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-mcp-server = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-metadata = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-metafile = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-mime = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-odf = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-ods = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-offcrypto = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-opc = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-pdf = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-print = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-proof = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-rtf = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-sheet = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-ssip = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-tiff = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-ui = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-update = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-web-api = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-web-host = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-window = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-wordmodel = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-xls = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-xlsx = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-xml = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }
+craft-zip = { git = "https://github.com/SocraticsAI/craft-libs", rev = "0943a6fb474f746137338cd853b86ffd735a0916" }

@@ -1,4 +1,4 @@
-// Modified by Socratics, 2026: theme references kept for writing back. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: theme references kept for writing back; partial table style cell margins; a table style's own cell and conditional table properties; shading turned off. See MODIFICATIONS.md.
 //! Styles: paragraph, character, table and linked styles with `based on` chains, plus the
 //! built-in style set (our own values in the spirit of a modern word processor's defaults).
 
@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 use crate::props::{
-    Align, Border, BorderStyle, Borders, CharProps, LineSpacing, ParaProps, PropChange, Rgb, TabAlign, TabLeader, TabStop, TableLook, TextColor,
-    ThemeRefs, Underline, VAlign,
+    Align, Border, BorderStyle, Borders, CellProps, CharProps, LineSpacing, ParaProps, PropChange, Rgb, ShadingOff, TabAlign, TabLeader, TabStop,
+    TableLook, TextColor, ThemeRefs, Underline, VAlign,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
@@ -62,6 +62,10 @@ pub struct Style {
     pub table: Option<TableStyleParts>,
 }
 
+/// Word's cell margins under a table style that sets none (the Normal Table style): 0.08" left
+/// and right, none above or below; points.
+pub const WORD_CELL_MARGINS: [f32; 4] = [0.0, 5.4, 0.0, 5.4];
+
 /// Table style conditional formats (shading + character formatting per region).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -71,6 +75,24 @@ pub struct TableStyleParts {
     pub fill: Option<Rgb>,
     /// Cell margins, points: [top, left, bottom, right] (`w:tblCellMar`).
     pub cell_margins: Option<[f32; 4]>,
+    /// A `w:tblCellMar` that gives some sides or none, as read (`cell_margins` is then `None`):
+    /// the sides it leaves out inherit from the based-on style ([`TableStyleParts::overlay`]),
+    /// and a writer writes it back with only the sides it gives.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cell_margin_sides: Option<[Option<f32>; 4]>,
+    /// The style's own cell formatting (`w:style/w:tcPr`): every cell's borders, shading,
+    /// margins, vertical alignment…, under the conditional formats. Kept as read and written
+    /// back; [`StyleSheet::table_style`] gives layout its shading and vertical alignment.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cell: Option<Box<CellProps>>,
+    /// The cell margins each conditional format's table properties give
+    /// (`w:tblStylePr/w:tblPr/w:tblCellMar`), the sides as read; kept and written back.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub part_cell_margins: BTreeMap<TablePart, [Option<f32>; 4]>,
+    /// The conditional formats whose cell shading is turned off (`w:tblStylePr/w:tcPr/w:shd`
+    /// with no fill), as read: their cells get no fill from a format under them. Written back.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub part_shading_off: BTreeMap<TablePart, ShadingOff>,
     pub header_fill: Option<Rgb>,
     pub header_chr: CharProps,
     /// Cell borders of the header row (`firstRow` region's `w:tcBorders`): `between` is the
@@ -332,7 +354,59 @@ impl TableStyleParts {
         self.col_band_size = patch.col_band_size.or(self.col_band_size);
         self.band_chr.overlay(&patch.band_chr);
         self.fill = patch.fill.or(self.fill);
-        self.cell_margins = patch.cell_margins.or(self.cell_margins);
+        match (patch.cell_margins, patch.cell_margin_sides) {
+            (Some(m), _) => (self.cell_margins, self.cell_margin_sides) = (Some(m), None),
+            // The sides a partial `w:tblCellMar` gives over the based-on style's margins; with
+            // none yet, the sides gathered so far ([`StyleSheet::table_style`] fills the rest).
+            // One giving none changes nothing.
+            (None, Some(sides)) => match self.cell_margins {
+                Some(base) => self.cell_margins = Some(std::array::from_fn(|i| sides[i].unwrap_or(base[i]))),
+                None if sides.iter().any(Option::is_some) => {
+                    let gathered = self.cell_margin_sides.get_or_insert([None; 4]);
+                    for (g, s) in gathered.iter_mut().zip(sides) {
+                        *g = s.or(*g);
+                    }
+                }
+                None => {}
+            },
+            (None, None) => {}
+        }
+        if let Some(pc) = &patch.cell {
+            let c = self.cell.get_or_insert_with(Default::default);
+            if pc.shading.is_some() {
+                c.shading = pc.shading;
+            }
+            crate::props::overlay_shading_off(&mut c.shading, &mut c.shading_off, pc.shading, &pc.shading_off);
+            if pc.borders.is_some() {
+                c.borders = pc.borders;
+            }
+            if pc.valign.is_some() {
+                c.valign = pc.valign;
+            }
+            if pc.margins.is_some() || pc.partial_margins.is_some() {
+                (c.margins, c.partial_margins) = (pc.margins, pc.partial_margins);
+            }
+        }
+        for (part, sides) in &patch.part_cell_margins {
+            self.part_cell_margins.insert(*part, *sides);
+        }
+        // A part the patch shades is shaded, one it turns off isn't: no fill from a style under it.
+        if !self.part_shading_off.is_empty() {
+            for part in TablePart::ALL {
+                if patch.part(part).fill.is_some() {
+                    self.part_shading_off.remove(&part);
+                }
+            }
+        }
+        for (part, off) in &patch.part_shading_off {
+            if patch.part(*part).fill.is_none() {
+                let mut f = self.part(*part);
+                if f.fill.take().is_some() {
+                    self.set_part(*part, f);
+                }
+            }
+            self.part_shading_off.insert(*part, off.clone());
+        }
         self.header_fill = patch.header_fill.or(self.header_fill);
         self.header_chr.overlay(&patch.header_chr);
         self.band_fill = patch.band_fill.or(self.band_fill);
@@ -494,6 +568,11 @@ pub struct StyleSheet {
     /// gallery, priority, visibility), as XML, written back as is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub latent_styles: Option<String>,
+    /// The file has no default table style: Word gives a table none of the cell margins its
+    /// table styles leave unset, rather than its own 0.08" left and right
+    /// ([`StyleSheet::table_style`]).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub no_default_table_style: bool,
 }
 
 impl Default for StyleSheet {
@@ -526,6 +605,7 @@ impl StyleSheet {
             default_para_present: true,
             styles: Vec::new(),
             latent_styles: None,
+            no_default_table_style: false,
         }
     }
 
@@ -543,6 +623,7 @@ impl StyleSheet {
             default_para_present: true,
             styles: Vec::new(),
             latent_styles: None,
+            no_default_table_style: false,
         };
         let mut add = |st: Style| s.styles.push(st);
         add(Style { id: "Normal".into(), name: "Normal".into(), priority: Some(0), quick: true, ..p_style() });
@@ -844,6 +925,23 @@ impl StyleSheet {
             out.chr.overlay(&s.chr);
             if let Some(t) = &s.table {
                 out.parts.overlay(t);
+            }
+        }
+        // Sides no style in the chain gives: Word's (none in a file without a default table
+        // style, as the reader reads a table's own).
+        if let (None, Some(sides)) = (out.parts.cell_margins, out.parts.cell_margin_sides) {
+            let base = if self.no_default_table_style { [0.0; 4] } else { WORD_CELL_MARGINS };
+            out.parts.cell_margins = Some(std::array::from_fn(|i| sides[i].unwrap_or(base[i])));
+        }
+        // The style's own cell shading and vertical alignment are every cell's, under the whole
+        // table's conditional format.
+        if let Some(c) = out.parts.cell.as_deref() {
+            if out.parts.fill.is_none() && !out.parts.part_shading_off.contains_key(&TablePart::WholeTable) {
+                out.parts.fill = c.shading;
+            }
+            if let Some(v) = c.valign {
+                let whole = out.parts.regions.entry(TablePart::WholeTable).or_default();
+                whole.v_align = whole.v_align.or(Some(v));
             }
         }
         out.para.style = None;

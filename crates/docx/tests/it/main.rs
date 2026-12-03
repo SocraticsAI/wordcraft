@@ -1,4 +1,4 @@
-// Modified by Socratics, 2026: theme reference tests. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: theme reference, partial cell margin, table style cell and shading-off tests. See MODIFICATIONS.md.
 mod alt_chunks;
 mod bidi;
 mod bidi_runs;
@@ -26,6 +26,7 @@ mod malformed;
 mod missing_pictures;
 mod nested_block_controls;
 mod note_comments;
+mod partial_cell_margins;
 mod passthrough;
 mod picture_links;
 mod positional_tabs;
@@ -40,7 +41,9 @@ mod section_page_number_type;
 mod section_text_direction;
 mod section_valign;
 mod settings_merge;
+mod shading_off;
 mod strict_drawings;
+mod table_style_cells;
 mod text_alignment;
 mod text_boxes;
 mod theme_refs;

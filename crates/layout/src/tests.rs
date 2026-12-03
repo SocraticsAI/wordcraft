@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: table style cell layout tests. See MODIFICATIONS.md.
 use super::*;
 use wordcraft_doc::fill::Fill;
 use wordcraft_doc::para::InlineObject;
@@ -18,6 +19,7 @@ mod nbsp;
 mod nested_cant_split;
 mod numeral;
 mod pages;
+mod style_cells;
 mod styleref;
 mod table_contact;
 mod textbox;

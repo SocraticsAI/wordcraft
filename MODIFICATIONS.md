@@ -47,8 +47,9 @@ touch carries a notice on its first line.
    `crates/ui-egui/src/{lib.rs,keys.rs,keys/shortcuts.rs}`, `crates/ui-egui/tests/host_keys.rs`. Not proposed
    upstream.
 5. **Theme fonts and colours written back** (2026). craft-libs comes from the
-   [SocraticsAI/craft-libs](https://github.com/SocraticsAI/craft-libs) fork, tag `socratics-93dac78c-1` (upstream
-   `93dac78c` plus theme references kept and written back; see that fork's `MODIFICATIONS.md`): the root
+   [SocraticsAI/craft-libs](https://github.com/SocraticsAI/craft-libs) fork, now tag `socratics-93dac78c-2` (upstream
+   `93dac78c` plus its changes 1–4: theme references, partial cell margins, a table style's own cell formatting,
+   shading turned off; see that fork's `MODIFICATIONS.md`): the root
    `Cargo.toml` has a `[patch."https://github.com/storytold/craft-libs"]` entry for every craft-libs crate in the
    graph, and `[patch.crates-io]`'s `krilla` points at the same fork and rev, so nothing is built from two
    sources. WordCraft's own model mirrors the fork's: `wordcraft_doc::props::ThemeRefs` (and `ThemeColorRef`,
@@ -59,3 +60,16 @@ touch carries a notice on its first line.
    `Cargo.lock`, `crates/doc/src/{props.rs,styles.rs,props/char_props.rs,props/para_props.rs,props/table_props.rs,props/theme_refs.rs}`,
    `crates/docx/tests/it/{main.rs,roundtrip.rs,theme_refs.rs}`. Could be proposed upstream with the craft-libs
    change.
+6. **Cell margins, table style cells and shading turned off** (2026). With craft-libs `socratics-93dac78c-2`,
+   WordCraft's model mirrors the fork's: `PartialCellMargins` (with its table style) in
+   `TableProps::partial_cell_margins`; `TableStyleParts::cell_margin_sides`, `::cell`, `::part_cell_margins` and
+   `::part_shading_off`; `StyleSheet::no_default_table_style`; `ShadingOff` in `shading_off` on `CharProps`,
+   `ParaProps` and `CellProps`; `WORD_CELL_MARGINS`; with the same overlay, `minus`, `table_style` and
+   live-equality rules, so the bridge carries them and a save writes them back. Layout honours shading turned
+   off in a cell (`CellProps::live_shading_off`) and in a table style's conditional format
+   (`part_shading_off`), and takes a table style's own cell shading and vertical alignment and its inherited
+   partial cell margins through `StyleSheet::table_style`. Files: `Cargo.toml`, `Cargo.lock`,
+   `crates/doc/src/{props.rs,styles.rs,props/color.rs,props/char_props.rs,props/para_props.rs,props/table_props.rs}`,
+   `crates/layout/src/{table.rs,tests.rs,tests/style_cells.rs}`,
+   `crates/docx/tests/it/{main.rs,roundtrip.rs,partial_cell_margins.rs,table_style_cells.rs,shading_off.rs}`.
+   Could be proposed upstream with the craft-libs changes.

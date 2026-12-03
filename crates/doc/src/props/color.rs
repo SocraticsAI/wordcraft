@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: shading turned off (`ShadingOff`). See MODIFICATIONS.md.
 use super::{Deserialize, Serialize};
 
 /// An sRGB colour.
@@ -77,6 +78,14 @@ impl Rgb {
     pub fn luma(self) -> f32 {
         0.299 * self.0 as f32 + 0.587 * self.1 as f32 + 0.114 * self.2 as f32
     }
+}
+
+/// A `w:shd` that turns shading off (a clear pattern over an automatic fill, or `w:val="nil"`;
+/// ECMA-376 §17.3.5): it overrides shading a style gives, and nothing is drawn. Kept as the file
+/// gave it, its attributes in order, and written back so.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub struct ShadingOff {
+    pub attrs: Vec<(String, String)>,
 }
 
 /// A text colour: automatic (black on light backgrounds, white on dark) or a fixed colour.
