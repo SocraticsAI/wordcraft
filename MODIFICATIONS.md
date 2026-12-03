@@ -46,3 +46,16 @@ touch carries a notice on its first line.
    (Ctrl+Alt) never counts, nor does a shortcut whose surface the host hid with `Chrome`. Files:
    `crates/ui-egui/src/{lib.rs,keys.rs,keys/shortcuts.rs}`, `crates/ui-egui/tests/host_keys.rs`. Not proposed
    upstream.
+5. **Theme fonts and colours written back** (2026). craft-libs comes from the
+   [SocraticsAI/craft-libs](https://github.com/SocraticsAI/craft-libs) fork, tag `socratics-93dac78c-1` (upstream
+   `93dac78c` plus theme references kept and written back; see that fork's `MODIFICATIONS.md`): the root
+   `Cargo.toml` has a `[patch."https://github.com/storytold/craft-libs"]` entry for every craft-libs crate in the
+   graph, and `[patch.crates-io]`'s `krilla` points at the same fork and rev, so nothing is built from two
+   sources. WordCraft's own model mirrors the fork's: `wordcraft_doc::props::ThemeRefs` (and `ThemeColorRef`,
+   `ThemeColorSlot`, `ThemeFont`, `LatinThemeFonts`, `ScriptThemeFont`, `BorderThemeRefs`) in a `theme` field on
+   `CharProps`, `ParaProps`, `TableProps` and `CellProps` and in `TableStyleParts::theme`, with the same
+   `live_theme`, overlay, `minus`, `formatting` and equality rules, so the serde bridge to craft-docx carries
+   them and a Word file's `w:asciiTheme`, `w:themeColor`, `w:themeFill`… survive a save. Files: `Cargo.toml`,
+   `Cargo.lock`, `crates/doc/src/{props.rs,styles.rs,props/char_props.rs,props/para_props.rs,props/table_props.rs,props/theme_refs.rs}`,
+   `crates/docx/tests/it/{main.rs,roundtrip.rs,theme_refs.rs}`. Could be proposed upstream with the craft-libs
+   change.

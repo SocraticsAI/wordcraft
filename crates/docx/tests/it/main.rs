@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: theme reference tests. See MODIFICATIONS.md.
 mod alt_chunks;
 mod bidi;
 mod bidi_runs;
@@ -42,6 +43,7 @@ mod settings_merge;
 mod strict_drawings;
 mod text_alignment;
 mod text_boxes;
+mod theme_refs;
 mod toc_ranges;
 mod twips_wrap;
 mod undefined_style;
