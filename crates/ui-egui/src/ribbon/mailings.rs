@@ -1,12 +1,17 @@
+// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
 use super::common::{mi, stack};
 use super::language::mi_check;
 use super::{Ui, WordApp, big, group, json, menu_button, small};
 
 pub(super) fn mailings(app: &mut WordApp, ui: &mut Ui) {
-    group(ui, "Create", None, app, |ui, app| {
-        big(ui, app, "envelope", "Envelopes", "mailings.envelopes", json!({}), false);
-        big(ui, app, "labels", "Labels", "mailings.labels", json!({}), false);
-    });
+    // Envelopes, Labels and Finish & Merge open their result as a new document: a host that owns
+    // the documents has none of them.
+    if app.chrome.documents {
+        group(ui, "Create", None, app, |ui, app| {
+            big(ui, app, "envelope", "Envelopes", "mailings.envelopes", json!({}), false);
+            big(ui, app, "labels", "Labels", "mailings.labels", json!({}), false);
+        });
+    }
     group(ui, "Start Mail Merge", None, app, |ui, app| {
         // The kinds of merge document the engine makes, the current one checked.
         menu_button(
@@ -91,17 +96,19 @@ pub(super) fn mailings(app: &mut WordApp, ui: &mut Ui) {
             );
         });
     });
-    group(ui, "Finish", None, app, |ui, app| {
-        menu_button(
-            ui,
-            app,
-            crate::widgets::MenuButtonOptions::new("finish", Some("Finish &\nMerge"), "Finish & Merge", true, "mailings.finish"),
-            |ui, app| {
-                mi(ui, app, "Edit Individual Documents…", "mailings.finish", json!({}));
-                mi(ui, app, "Print Documents…", "mailings.printDocuments", json!({}));
-            },
-        );
-    });
+    if app.chrome.documents {
+        group(ui, "Finish", None, app, |ui, app| {
+            menu_button(
+                ui,
+                app,
+                crate::widgets::MenuButtonOptions::new("finish", Some("Finish &\nMerge"), "Finish & Merge", true, "mailings.finish"),
+                |ui, app| {
+                    mi(ui, app, "Edit Individual Documents…", "mailings.finish", json!({}));
+                    mi(ui, app, "Print Documents…", "mailings.printDocuments", json!({}));
+                },
+            );
+        });
+    }
 }
 
 /// Preview Results' record number: shows the previewed record; a number typed and Enter go there.

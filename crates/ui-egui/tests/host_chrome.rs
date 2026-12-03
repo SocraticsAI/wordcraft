@@ -296,9 +296,9 @@ fn no_new_open_or_close_on_the_quick_access_toolbar_when_documents_is_off() {
     }
 }
 
-/// The View tab, wide enough that its Window group is drawn in full rather than folded into one
-/// button.
-fn view_tab(chrome: Chrome) -> Harness<'static, WordApp> {
+/// Ribbon tab `tab`, wide enough that its groups are drawn in full rather than folded into one
+/// button each.
+fn wide_tab(chrome: Chrome, tab: &str) -> Harness<'static, WordApp> {
     let mut h = Harness::builder().with_size(egui::vec2(2600.0, 900.0)).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -308,16 +308,16 @@ fn view_tab(chrome: Chrome) -> Harness<'static, WordApp> {
         app(chrome),
     );
     h.run_steps(4);
-    h.state_mut().run("ui.tab", json!({"tab": "View"})).unwrap();
+    h.state_mut().run("ui.tab", json!({"tab": tab})).unwrap();
     h.run_steps(4);
     h
 }
 
 #[test]
 fn no_switch_windows_when_documents_is_off() {
-    let shown = view_tab(Chrome::default());
+    let shown = wide_tab(Chrome::default(), "View");
     assert!(shown.query_by_label_contains("Switch Windows").is_some(), "upstream View has Switch Windows");
-    let h = view_tab(NO_DOCUMENTS);
+    let h = wide_tab(NO_DOCUMENTS, "View");
     assert!(h.query_by_label_contains("Switch Windows").is_none(), "no Switch Windows");
     assert!(h.query_by_label_contains("Full Screen").is_some(), "the rest of the Window group stays");
 }
@@ -329,4 +329,48 @@ fn no_share_when_backstage_is_off() {
     let h = harness(Chrome { backstage: false, ..Chrome::default() });
     assert!(!share(&h), "Share opens File › Export: no Backstage, no Share");
     assert!(h.query_by_label("Comments").is_some(), "Comments stays");
+}
+
+/// The text the last frame painted (big ribbon buttons carry no accessible name, only drawn text).
+fn painted_text(h: &Harness<'_, WordApp>) -> Vec<String> {
+    fn walk(shape: &egui::Shape, out: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    for clipped in &h.output().shapes {
+        walk(&clipped.shape, &mut out);
+    }
+    out
+}
+
+#[test]
+fn no_envelopes_labels_or_finish_and_merge_when_documents_is_off() {
+    let shown = wide_tab(Chrome::default(), "Mailings");
+    let text = painted_text(&shown);
+    for label in ["Envelopes", "Labels"] {
+        assert!(text.iter().any(|t| t == label), "upstream Mailings › Create has {label}: {text:?}");
+    }
+    assert!(shown.query_by_label("Finish & Merge").is_some(), "upstream Mailings has Finish & Merge");
+    let h = wide_tab(NO_DOCUMENTS, "Mailings");
+    let text = painted_text(&h);
+    for label in ["Envelopes", "Labels"] {
+        assert!(!text.iter().any(|t| t == label), "no {label}");
+    }
+    assert!(h.query_by_label("Finish & Merge").is_none(), "no Finish & Merge (Edit Individual Documents, Print Documents)");
+    assert!(h.query_by_label("Start Mail Merge").is_some(), "merging into this document stays");
+    // Keytips agree: Mailings' badges are those of the drawn controls only.
+    let badges = |chrome: Chrome| {
+        let mut h = wide_tab(chrome, "Mailings");
+        h.key_press(egui::Key::F10);
+        h.run_steps(2);
+        h.key_press(egui::Key::M);
+        h.run_steps(3);
+        assert_eq!(h.state().ui.tab, "Mailings");
+        h.ctx.data(|d| d.get_temp::<Vec<(egui::Rect, String)>>(wordcraft_ui_egui::keytips::rects_id())).unwrap_or_default().len()
+    };
+    assert_eq!(badges(Chrome::default()) - badges(NO_DOCUMENTS), 3, "Envelopes, Labels and Finish & Merge lose their badges");
 }
