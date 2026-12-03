@@ -1,4 +1,4 @@
-// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: host chrome switches (incl. ribbon). See MODIFICATIONS.md.
 #[cfg(not(target_arch = "wasm32"))]
 use super::file_browser;
 use super::{
@@ -92,7 +92,9 @@ impl WordApp {
             if self.chrome.title_bar {
                 chrome::title_bar(self, ui);
             }
-            ribbon::show(self, ui);
+            if self.chrome.ribbon {
+                ribbon::show(self, ui);
+            }
             chrome::status_bar(self, ui);
             egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |_| {});
         } else {
@@ -108,7 +110,9 @@ impl WordApp {
                 if moved(self) {
                     return;
                 }
-                ribbon::show(self, ui);
+                if self.chrome.ribbon || self.session.view.read_mode {
+                    ribbon::show(self, ui);
+                }
                 if moved(self) {
                     return;
                 }

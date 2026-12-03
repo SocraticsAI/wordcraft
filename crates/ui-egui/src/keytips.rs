@@ -1,4 +1,4 @@
-// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: host chrome switches (incl. ribbon). See MODIFICATIONS.md.
 //! Word-style keytips: Alt (or F10) shows letter badges over ribbon tabs, then over a tab's
 //! controls; numbered badges also reach the customized Quick Access Toolbar. Typing never
 //! reaches the document while active.
@@ -763,7 +763,7 @@ fn qat_key(app: &mut WordApp, name: &str) {
 
 /// Alt (or F10) turns keytips on: the first press shows the tab badges.
 pub fn activate(app: &mut WordApp) {
-    if app.ui.keytips_enabled && app.ui.keytips == Phase::Off {
+    if app.chrome.ribbon && app.ui.keytips_enabled && app.ui.keytips == Phase::Off {
         app.ui.keytip_prefix.clear();
         app.ui.keytips = Phase::Tabs;
     }
@@ -892,7 +892,7 @@ pub fn logic(app: &mut WordApp, ctx: &egui::Context) {
             });
         });
     }
-    if ALT_ARMS && alt_released && !other_key {
+    if ALT_ARMS && alt_released && !other_key && app.chrome.ribbon {
         app.ui.keytips = if app.ui.keytips == Phase::Tabs { Phase::Off } else { Phase::Tabs };
         app.ui.keytip_prefix.clear();
     } else if f10 {

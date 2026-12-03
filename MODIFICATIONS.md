@@ -73,3 +73,7 @@ touch carries a notice on its first line.
    `crates/layout/src/{table.rs,tests.rs,tests/style_cells.rs}`,
    `crates/docx/tests/it/{main.rs,roundtrip.rs,partial_cell_margins.rs,table_style_cells.rs,shading_off.rs}`.
    Could be proposed upstream with the craft-libs changes.
+7. **Ribbon switch** (2026). `Chrome::ribbon` (default true) hides the ribbon (tab row and body), the Quick Access
+   Toolbar in the title bar and the keytips (Alt, F10); the page takes the space. The status bar, menus, shortcuts,
+   panes, the mini toolbar and Read Mode's toolbar stay, and it is independent of the other switches.
+   Files: `crates/ui-egui/src/app/frame.rs`, `crates/ui-egui/src/chrome.rs`, `crates/ui-egui/src/keytips.rs`, `crates/ui-egui/src/services.rs`, `crates/ui-egui/tests/host_chrome.rs`. Not proposed upstream.

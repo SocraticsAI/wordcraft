@@ -1,4 +1,4 @@
-// Modified by Socratics, 2026: messages carry the product name; host chrome switches. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: messages carry the product name; host chrome switches (incl. ribbon). See MODIFICATIONS.md.
 //! Title bar (Quick Access Toolbar, title, search, account) and status bar.
 
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
@@ -387,7 +387,7 @@ pub fn title_bar(app: &mut WordApp, ui: &mut Ui) {
                     }
                     ui.add_space(8.0);
                     // Hidden (#1945): neither the buttons nor the … menu; the title centres as before.
-                    if app.ui.quick_access_toolbar {
+                    if app.ui.quick_access_toolbar && app.chrome.ribbon {
                         quick_access(ui, app);
                     }
                     qat_end = if rtl { ui.min_rect().min.x } else { ui.min_rect().max.x };

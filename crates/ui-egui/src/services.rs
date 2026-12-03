@@ -1,4 +1,4 @@
-// Modified by Socratics, 2026: host chrome switches. See MODIFICATIONS.md.
+// Modified by Socratics, 2026: host chrome switches (incl. ribbon). See MODIFICATIONS.md.
 use super::state::DefaultApp;
 use super::{FileDialogAnswer, FileDialogRequest, WordApp, async_saves, paste_picture, printing, system_clipboard};
 
@@ -146,11 +146,15 @@ pub struct Chrome {
     /// Print Documents, Labels, Envelopes not added to this document). Off, a host that owns the
     /// documents (each in its own tab) is the only thing that opens, closes or switches them.
     pub documents: bool,
+    /// The ribbon: tab row and body, the Quick Access Toolbar in the title bar, and the keytips
+    /// (Alt, F10). Off, the page takes the space; the status bar, menus, shortcuts, panes and the
+    /// mini toolbar stay. Read Mode's own toolbar is not the ribbon and stays.
+    pub ribbon: bool,
 }
 
 impl Default for Chrome {
     fn default() -> Self {
-        Chrome { title_bar: true, backstage: true, about: true, automate: true, documents: true }
+        Chrome { title_bar: true, backstage: true, about: true, automate: true, documents: true, ribbon: true }
     }
 }
 

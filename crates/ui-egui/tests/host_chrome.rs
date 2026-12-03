@@ -12,7 +12,7 @@ fn app(chrome: Chrome) -> WordApp {
     app
 }
 
-const HIDDEN: Chrome = Chrome { title_bar: false, backstage: false, about: false, automate: false, documents: false };
+const HIDDEN: Chrome = Chrome { title_bar: false, backstage: false, about: false, automate: false, documents: false, ribbon: true };
 
 /// Every command a hidden switch covers, with the params that reach that surface.
 fn hidden_commands() -> Vec<(&'static str, Value)> {
@@ -94,7 +94,7 @@ fn no_start_screen_when_backstage_hidden() {
 
 #[test]
 fn defaults_keep_everything() {
-    assert_eq!(Chrome::default(), Chrome { title_bar: true, backstage: true, about: true, automate: true, documents: true });
+    assert_eq!(Chrome::default(), Chrome { title_bar: true, backstage: true, about: true, automate: true, documents: true, ribbon: true });
     let mut a = app(Chrome::default());
     a.execute("ui.tab", json!({"tab": "File"})).unwrap();
     assert!(a.ui.backstage);
@@ -201,7 +201,7 @@ fn help_commands_keytip_runs_commands_when_about_is_off() {
 // or switches them.
 
 const NO_DOCUMENTS: Chrome = Chrome { documents: false, ..HIDDEN_NONE };
-const HIDDEN_NONE: Chrome = Chrome { title_bar: true, backstage: true, about: true, automate: true, documents: true };
+const HIDDEN_NONE: Chrome = Chrome { title_bar: true, backstage: true, about: true, automate: true, documents: true, ribbon: true };
 
 #[test]
 fn new_open_close_and_switch_run_by_default() {
@@ -373,4 +373,44 @@ fn no_envelopes_labels_or_finish_and_merge_when_documents_is_off() {
         h.ctx.data(|d| d.get_temp::<Vec<(egui::Rect, String)>>(wordcraft_ui_egui::keytips::rects_id())).unwrap_or_default().len()
     };
     assert_eq!(badges(Chrome::default()) - badges(NO_DOCUMENTS), 3, "Envelopes, Labels and Finish & Merge lose their badges");
+}
+
+#[test]
+fn no_ribbon_tabs_or_quick_access_toolbar_when_ribbon_is_off() {
+    use wordcraft_ui_egui::chrome::qat_button_id;
+    let shown = harness(Chrome::default());
+    assert!(shown.query_by_label("Home").is_some(), "upstream shows the ribbon tabs");
+    assert!(shown.ctx.read_response(qat_button_id("file.save")).is_some(), "upstream shows the Quick Access Toolbar");
+    let h = harness(Chrome { ribbon: false, ..Chrome::default() });
+    for tab in ["Home", "Insert", "File", "View"] {
+        assert!(h.query_by_label(tab).is_none(), "{tab} tab is hidden");
+    }
+    assert!(h.ctx.read_response(qat_button_id("file.save")).is_none(), "the Quick Access Toolbar is hidden");
+    assert!(h.query_by_label("Account").is_some(), "the title bar stays");
+    assert!(search_button(&h), "Search stays");
+}
+
+#[test]
+fn keytips_never_open_when_ribbon_is_off() {
+    let mut shown = harness(Chrome::default());
+    shown.key_press(egui::Key::F10);
+    shown.run_steps(2);
+    assert_ne!(shown.state().ui.keytips, wordcraft_ui_egui::keytips::Phase::Off, "upstream F10 shows keytips");
+    let mut h = harness(Chrome { ribbon: false, ..Chrome::default() });
+    h.key_press(egui::Key::F10);
+    h.run_steps(2);
+    assert_eq!(h.state().ui.keytips, wordcraft_ui_egui::keytips::Phase::Off, "F10 opens nothing");
+    h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Q);
+    h.run_steps(2);
+    assert_eq!(h.state().ui.keytips, wordcraft_ui_egui::keytips::Phase::Off, "Alt opens nothing");
+}
+
+#[test]
+fn the_ribbon_switch_is_independent_of_the_others() {
+    let h = harness(Chrome { title_bar: false, backstage: false, about: false, automate: false, documents: false, ribbon: true });
+    assert!(h.query_by_label("Home").is_some(), "the ribbon stays when everything else is hidden");
+    let mut a = app(Chrome { ribbon: false, ..Chrome::default() });
+    a.execute("ui.tab", json!({"tab": "File"})).unwrap();
+    assert!(a.ui.backstage, "the other switches are untouched");
+    a.execute("text.insert", json!({"text": "Hello"})).unwrap();
 }
