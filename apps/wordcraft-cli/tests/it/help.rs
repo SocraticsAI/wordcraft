@@ -1,9 +1,13 @@
+// Modified by Socratics, 2026: `zotero` only with the `network` feature. See MODIFICATIONS.md.
 //! `--help` or `-h` after any subcommand prints the usage and exits 0, before options are checked
 //! or files and folders opened (#968).
 
 use std::process::{Command, Output};
 
+#[cfg(feature = "network")]
 const SUBCOMMANDS: [&str; 10] = ["convert", "info", "text", "inspect", "render", "run", "commands", "parity", "mcp", "zotero"];
+#[cfg(not(feature = "network"))]
+const SUBCOMMANDS: [&str; 9] = ["convert", "info", "text", "inspect", "render", "run", "commands", "parity", "mcp"];
 
 fn cli(args: &[&str]) -> Output {
     // `output()` gives the child no stdin, so `mcp` can't wait for a client.

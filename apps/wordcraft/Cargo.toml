@@ -1,3 +1,4 @@
+# Modified by Socratics, 2026: asks for the `network` feature. See MODIFICATIONS.md.
 [package]
 name = "wordcraft"
 version.workspace = true
@@ -12,11 +13,11 @@ workspace = true
 
 [dependencies]
 wordcraft-doc = { workspace = true }
-wordcraft-engine = { workspace = true }
+wordcraft-engine = { workspace = true, features = ["network"] }
 wordcraft-proof = { workspace = true }
 # Fonts the user added (#582) load from the settings folder at start-up.
 wordcraft-fonts = { workspace = true }
-wordcraft-ui-egui = { workspace = true }
+wordcraft-ui-egui = { workspace = true, features = ["network"] }
 # The control key file's location (shared with the MCP bridge).
 wordcraft-control-key = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard", "wayland", "x11", "links"] }

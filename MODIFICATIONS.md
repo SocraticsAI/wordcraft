@@ -77,3 +77,14 @@ touch carries a notice on its first line.
    Toolbar in the title bar and the keytips (Alt, F10); the page takes the space. The status bar, menus, shortcuts,
    panes, the mini toolbar and Read Mode's toolbar stay, and it is independent of the other switches.
    Files: `crates/ui-egui/src/app/frame.rs`, `crates/ui-egui/src/chrome.rs`, `crates/ui-egui/src/keytips.rs`, `crates/ui-egui/src/services.rs`, `crates/ui-egui/tests/host_chrome.rs`. Not proposed upstream.
+8. **`network` feature** (2026). The code that reaches the network is optional: `network` on `wordcraft-engine` (the
+   font store's language-pack downloads, craft-font-store and craft-font-catalog, which bring ureq, rustls, ring and
+   webpki-roots), `wordcraft-ui-egui` (also the self-updater, craft-update) and `wordcraft-cli` (also the `zotero`
+   sub-command, wordcraft-zotero's socket to Zotero), all on by default, so upstream builds are unchanged. The
+   workspace dependencies on `wordcraft-engine` and `wordcraft-ui-egui` set `default-features = false` and the apps
+   ask for the feature. Off, packs behave as in the web build (`use_font_store` sets no backend), Help › Check for
+   Updates says it isn't part of this build, and `wordcraft-cli` leaves `zotero` out of its help and refuses it. Left
+   as they are: `ui-egui`'s Zotero buttons and `mcp --connect` (both loopback only). Files: `Cargo.toml`,
+   `crates/engine/{Cargo.toml,src/packs.rs}`, `crates/ui-egui/{Cargo.toml,src/lib.rs,src/updates_ui.rs}`,
+   `apps/wordcraft-cli/{Cargo.toml,src/main.rs,src/tests.rs,tests/it/help.rs}`, `apps/wordcraft/Cargo.toml`,
+   `apps/wordcraft-web/Cargo.toml`. Not proposed upstream.

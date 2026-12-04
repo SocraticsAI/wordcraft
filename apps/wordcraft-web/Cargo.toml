@@ -1,3 +1,4 @@
+# Modified by Socratics, 2026: asks for the `network` feature. See MODIFICATIONS.md.
 [package]
 name = "wordcraft-web"
 description = "WordCraft in the browser (eframe web runner, WebGPU with WebGL2 fallback)"
@@ -14,8 +15,8 @@ name = "wordcraft-web"
 path = "src/main.rs"
 
 [dependencies]
-wordcraft-engine = { workspace = true }
-wordcraft-ui-egui = { workspace = true }
+wordcraft-engine = { workspace = true, features = ["network"] }
+wordcraft-ui-egui = { workspace = true, features = ["network"] }
 # The host messages (storytold/craft-libs): one contract and one bridge for the web builds.
 # The page command API (storytold/craft-libs#413): window.wordcraft over the control channel.
 craft-web-api = { git = "https://github.com/storytold/craft-libs", rev = "93dac78c93a7f1fd66e2022edeb089233b1dc45a", version = "0.1.0" }

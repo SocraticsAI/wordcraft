@@ -1,3 +1,4 @@
+# Modified by Socratics, 2026: the `network` feature. See MODIFICATIONS.md.
 [package]
 name = "wordcraft-cli"
 version.workspace = true
@@ -13,12 +14,18 @@ path = "src/main.rs"
 [lints]
 workspace = true
 
+[features]
+default = ["network"]
+# The `zotero` sub-command (a socket to Zotero) and the engine's language-pack downloads (the font
+# store, which brings ureq and rustls). Off, `zotero` is left out of the help and refused.
+network = ["wordcraft-engine/network", "dep:wordcraft-zotero"]
+
 [dependencies]
 wordcraft-doc = { workspace = true }
 wordcraft-engine = { workspace = true }
 wordcraft-render = { workspace = true }
 wordcraft-mcp = { workspace = true }
-wordcraft-zotero = { workspace = true }
+wordcraft-zotero = { workspace = true, optional = true }
 serde_json = { workspace = true }
 sys-locale = "0.3"
 

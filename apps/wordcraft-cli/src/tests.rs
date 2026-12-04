@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: the `zotero` cases only with the `network` feature. See MODIFICATIONS.md.
 use super::*;
 use std::io::Read;
 
@@ -72,7 +73,9 @@ fn a_missing_password_file_is_named_without_the_password() {
 fn unknown_options_are_rejected_before_file_access() {
     assert_eq!(run(&args(&["info", "missing.docx", "--passwrod", "x"])), Err("info: unknown option --passwrod".into()));
     assert_eq!(run(&args(&["render", "missing.docx", "out.png", "--sclae", "2"])), Err("render: unknown option --sclae".into()));
-    assert_eq!(run(&args(&["zotero", "refresh", "missing.docx", "--prot", "1"])), Err("zotero: unknown option --prot".into()));
+    if cfg!(feature = "network") {
+        assert_eq!(run(&args(&["zotero", "refresh", "missing.docx", "--prot", "1"])), Err("zotero: unknown option --prot".into()));
+    }
 }
 
 #[test]
@@ -209,12 +212,14 @@ fn only_the_opened_file_may_be_other_than_unicode() {
     use std::os::unix::ffi::OsStringExt;
     let latin1 = || OsString::from_vec(b"caf\xe9.docx".to_vec());
     let ok = |raw: Vec<OsString>| text_args(&raw).unwrap().1;
-    assert_eq!(ok(vec!["zotero".into(), "refresh".into(), latin1()]), Some(PathBuf::from(latin1())));
+    if cfg!(feature = "network") {
+        assert_eq!(ok(vec!["zotero".into(), "refresh".into(), latin1()]), Some(PathBuf::from(latin1())));
+        assert_eq!(ok(vec!["zotero".into(), "--port".into(), "23119".into(), "refresh".into(), latin1()]), Some(PathBuf::from(latin1())));
+    }
     assert_eq!(ok(vec!["render".into(), latin1(), "out.png".into(), "--page".into(), "2".into()]), Some(PathBuf::from(latin1())));
     assert_eq!(ok(vec!["render".into(), "--page".into(), "2".into(), latin1(), "out.png".into()]), Some(PathBuf::from(latin1())));
     assert_eq!(ok(vec!["convert".into(), "--format".into(), "flatopc".into(), latin1(), "out.xml".into()]), Some(PathBuf::from(latin1())));
     assert_eq!(ok(vec!["info".into(), "--password".into(), "secret".into(), latin1()]), Some(PathBuf::from(latin1())));
-    assert_eq!(ok(vec!["zotero".into(), "--port".into(), "23119".into(), "refresh".into(), latin1()]), Some(PathBuf::from(latin1())));
     assert_eq!(ok(vec!["run".into(), "--print".into(), "--file".into(), latin1()]), Some(PathBuf::from(latin1())));
     assert_eq!(ok(vec!["info".into(), "in.docx".into()]), None);
     // Every command that opens a file reaches the open with it (no such file here), so
@@ -222,6 +227,7 @@ fn only_the_opened_file_may_be_other_than_unicode() {
     let missing = || OsString::from_vec(b"/definitely/not/caf\xe9.docx".to_vec());
     let mut opening: Vec<Vec<OsString>> = OPENS_FILE
         .iter()
+        .filter(|(cmd, _)| SUBCOMMANDS.contains(cmd))
         .map(|(cmd, n)| [vec![(*cmd).into()], vec![OsString::from("refresh"); *n], vec![missing(), "out.png".into()]].concat())
         .collect();
     opening.push(vec!["run".into(), "--file".into(), missing()]);

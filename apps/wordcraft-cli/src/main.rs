@@ -1,3 +1,4 @@
+// Modified by Socratics, 2026: the `zotero` sub-command only with the `network` feature. See MODIFICATIONS.md.
 //! `wordcraft-cli`: WordCraft from the command line.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -13,7 +14,11 @@ use std::process::ExitCode;
 use serde_json::{Value, json};
 use wordcraft_engine::{CmdError, Session};
 
-const USAGE: &str = "\
+/// The help. `$zotero` is the `zotero` sub-command's lines, left out without the `network` feature.
+macro_rules! usage {
+    ($zotero:literal) => {
+        concat!(
+            "\
 wordcraft-cli — WordCraft from the command line
 
 USAGE:
@@ -59,12 +64,9 @@ USAGE:
                                               export, merge output…) to DIR, links followed; a root left
                                               out grants none of its access. They apply to the headless
                                               server and are an error with --connect.
-  wordcraft-cli zotero <command> <file> [--cmd 'id={json}' …] [--save OUT] [--trace] [--port P]
-                                              run a Zotero command on a document (Zotero must be
-                                              running): addEditCitation, addEditBibliography,
-                                              addNote, refresh, removeCodes, setDocPrefs
-                                              (--cmd runs first, e.g. --cmd caret.docEnd)
-  wordcraft-cli [<command>] -h | --help       this help
+",
+            $zotero,
+            "  wordcraft-cli [<command>] -h | --help       this help
   wordcraft-cli --version
 
 A password-protected Word file is opened with --password PASS, --password-file PATH or the
@@ -76,10 +78,28 @@ Paper: documents created here, and HTML, Markdown and text files (which give no 
 the system region's paper (A4, or Letter in the US and other Letter regions), read from
 LC_ALL / LC_PAPER / LANG or the platform. Set WORDCRAFT_REGION=en-US (or another tag) for the
 same output on every machine.
-";
+"
+        )
+    };
+}
+
+#[cfg(feature = "network")]
+const USAGE: &str = usage!(
+    "  wordcraft-cli zotero <command> <file> [--cmd 'id={json}' …] [--save OUT] [--trace] [--port P]
+                                              run a Zotero command on a document (Zotero must be
+                                              running): addEditCitation, addEditBibliography,
+                                              addNote, refresh, removeCodes, setDocPrefs
+                                              (--cmd runs first, e.g. --cmd caret.docEnd)
+"
+);
+#[cfg(not(feature = "network"))]
+const USAGE: &str = usage!("");
 
 /// The subcommands, in `USAGE` order; `--help` or `-h` after any of them prints `USAGE` (#968).
+#[cfg(feature = "network")]
 const SUBCOMMANDS: &[&str] = &["convert", "info", "text", "inspect", "render", "run", "commands", "parity", "mcp", "zotero"];
+#[cfg(not(feature = "network"))]
+const SUBCOMMANDS: &[&str] = &["convert", "info", "text", "inspect", "render", "run", "commands", "parity", "mcp"];
 
 fn wants_help(cmd: &str, rest: &[String]) -> bool {
     SUBCOMMANDS.contains(&cmd) && rest.iter().any(|a| a == "--help" || a == "-h")
@@ -773,6 +793,7 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
             // A client that closes our stdout has hung up: `serve` returns BrokenPipe and we end cleanly.
             Ok(server.serve(stdin.lock(), std::io::stdout())?)
         }
+        #[cfg(feature = "network")]
         "zotero" => {
             validate_options("zotero", &rest, ZOTERO_OPTIONS)?;
             let paths = positionals(&rest, ZOTERO_OPTIONS);
@@ -816,6 +837,8 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
             }
             Ok(())
         }
+        #[cfg(not(feature = "network"))]
+        "zotero" => Err("zotero: not available in this build (wordcraft-cli was built without the `network` feature)".into()),
         "--version" | "-V" => write_stdout(|o| writeln!(o, "wordcraft-cli {}", env!("CARGO_PKG_VERSION"))),
         "" | "help" | "--help" | "-h" => write_stdout(|o| write!(o, "{USAGE}")),
         other => Err(format!("unknown command `{other}`\n\n{USAGE}").into()),
@@ -823,6 +846,7 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
 }
 
 /// At most 400 characters of `s`, for traces.
+#[cfg(feature = "network")]
 fn clip(s: &str) -> String {
     match s.char_indices().nth(400) {
         Some((i, _)) => format!("{}…", s.get(..i).unwrap_or(s)),
